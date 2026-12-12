@@ -1,12 +1,12 @@
 # Image Compression
 
-A Rust + Qt desktop app for batch image compression. **Phase 1 is a packaging prototype, not an image converter.** Its window reads the default size target from Rust and has a **Check destination access…** button for testing the native directory chooser and write access to a `Compress` subdirectory. Use an empty test directory; the check leaves the subdirectory in place, but removes its temporary probe file.
+A Rust + Qt desktop app for batch image compression. Phase 2 adds the [Rust conversion core](crates/core/src/lib.rs). Run `cargo test --locked -p image-compression-core` to exercise it on image fixtures. **The window is still the Phase 1 packaging prototype; it does not convert images yet.** Its **Check destination access…** button tests the native directory chooser and write access to a `Compress` subdirectory. Use an empty test directory; the check leaves the subdirectory in place, but removes its temporary probe file.
 
 See [implementation.md](implementation.md) for the full specification and plan.
 
 ## Build and test locally
 
-Use an x86-64 Linux toolchain (GNU) or an x64 MSVC developer environment on Windows. Install Rust 1.85 or newer, CMake 3.24 or newer, Ninja, and Qt 6.8 or newer with Widgets. If CMake cannot find Qt, pass `-DCMAKE_PREFIX_PATH=<Qt install prefix>`; for a shared Qt build on Windows, also put Qt's `bin` directory on `PATH` when running the app or tests.
+Use an x86-64 Linux toolchain (GNU) or an x64 MSVC developer environment on Windows. Install Rust 1.88 or newer, CMake 3.24 or newer, Ninja, and Qt 6.8 or newer with Widgets. If CMake cannot find Qt, pass `-DCMAKE_PREFIX_PATH=<Qt install prefix>`; for a shared Qt build on Windows, also put Qt's `bin` directory on `PATH` when running the app or tests.
 
 ```sh
 cargo fmt --all -- --check
@@ -24,4 +24,4 @@ Launch `build/image-compression` on Linux or `build/image-compression.exe` on Wi
 - [Windows x86-64 single executable](packaging/windows/README.md): build with static Qt and MSVC runtime, then test the executable alone on a clean Windows x64 VM. Read the licensing notes before attempting redistribution.
 - [Linux x86-64 Flatpak](packaging/flatpak/README.md): prepare the vendored Cargo build inputs, build in the KDE SDK, then test the installed app’s directory picker and write access through the desktop portal.
 
-**Phase 1 verification:** Native Linux tests passed, and the x86-64 Flatpak built offline in the KDE SDK, installed, and passed its Qt-to-Rust smoke test. The interactive Flatpak directory-picker and write check, and the standalone executable launch on a clean Windows x64 VM, are still pending.
+**Phase 1 verification:** Native Linux tests passed, and the Phase 1 x86-64 Flatpak built offline in the KDE SDK, installed, and passed its Qt-to-Rust smoke test. The interactive Flatpak directory-picker and write check, and the standalone executable launch on a clean Windows x64 VM, are still pending.

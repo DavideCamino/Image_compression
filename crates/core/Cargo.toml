@@ -3,3 +3,10 @@ name = "image-compression-core"
 edition.workspace = true
 rust-version.workspace = true
 version.workspace = true
+
+[dependencies]
+image.workspace = true
+image-webp.workspace = true
+thiserror.workspace = true
+tiff.workspace = true
+jpeg-decoder.workspace = true
