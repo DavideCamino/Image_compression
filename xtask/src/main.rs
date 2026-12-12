@@ -101,7 +101,7 @@ fn cmake(command: &mut Command, step: &str) -> Result<(), String> {
         return Ok(());
     }
     let hint = if step == "configure" {
-        " Check that Ninja and Qt 6.8+ Widgets are installed; set CMAKE_PREFIX_PATH to the Qt prefix if needed. On Windows, run from a VS 2022 x64 developer prompt."
+        " Check that Ninja and Qt 6.8+ Widgets are installed; set CMAKE_PREFIX_PATH to the Qt prefix if needed. On Windows, use an MSYS2 UCRT64 shell with matching Qt and Rust, or a VS 2022 x64 developer prompt with MSVC Qt."
     } else {
         ""
     };

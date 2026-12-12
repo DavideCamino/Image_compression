@@ -8,7 +8,16 @@ See [implementation.md](implementation.md) for the full specification and plan.
 
 ## Build and test locally
 
-Use an x86-64 Linux toolchain (GNU) or a VS 2022 x64 developer prompt on Windows. Install Rust 1.88 or newer, CMake 3.24 or newer, Ninja, and Qt 6.8 or newer with Widgets. If you use `rustup`, it automatically selects the Rust version in `rust-toolchain.toml`. If CMake cannot find Qt, set the `CMAKE_PREFIX_PATH` environment variable to the Qt installation prefix.
+On Linux x86-64, use a GNU toolchain with Rust 1.88+, CMake 3.24+, Ninja and Qt 6.8+ Widgets. Rustup selects the version in `rust-toolchain.toml`.
+
+On Windows x64, open the **MSYS2 UCRT64** shell and install the matching native tools (after updating MSYS2 with `pacman -Syu`):
+
+```sh
+pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,qt6-base,rust}
+export CMAKE_PREFIX_PATH="$(cygpath -m "$MINGW_PREFIX")"
+```
+
+Use the MSYS2-packaged Rust toolchain (`rustc -vV` should report `x86_64-pc-windows-gnu`); it is not pinned by `rust-toolchain.toml`. Do not mix in Git Bash, MSVC Qt or another MSYS2 environment. If switching toolchains, use a fresh CMake build directory and Cargo target directory. The existing VS 2022 x64 / MSVC Qt build remains available. On either platform, if CMake cannot find Qt, set `CMAKE_PREFIX_PATH` to the Qt installation prefix.
 
 ```sh
 cargo run                         # build and launch the desktop app
@@ -21,7 +30,7 @@ The `xtask` uses CMake and Ninja. It writes the executable to `target/xtask/desk
 
 ### Run the tests
 
-The direct CMake build below also needs Qt Test. For a direct shared Qt build on Windows, put Qt's `bin` directory on `PATH` when running the app or tests.
+The direct CMake build below also needs Qt Test (included in the MSYS2 `qt6-base` package). On Windows, run from UCRT64 so its Qt DLLs are on `PATH`; for MSVC, add the matching Qt `bin` directory to `PATH`.
 
 ```sh
 cargo fmt --all -- --check

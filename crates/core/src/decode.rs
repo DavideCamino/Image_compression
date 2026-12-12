@@ -100,8 +100,11 @@ fn decode_jpeg(input: &[u8]) -> Result<Decoded> {
         PixelFormat::L8 => GrayImage::from_raw(width, height, buffer).map(DynamicImage::ImageLuma8),
         PixelFormat::L16 => {
             let gray = buffer
-                .chunks_exact(2)
-                .map(|p| u16::from_ne_bytes([p[0], p[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .copied()
+                .map(u16::from_ne_bytes)
                 .collect::<Vec<_>>();
             ImageBuffer::from_raw(width, height, gray).map(DynamicImage::ImageLuma16)
         }
@@ -110,7 +113,9 @@ fn decode_jpeg(input: &[u8]) -> Result<Decoded> {
         }
         PixelFormat::CMYK32 => {
             let rgb = buffer
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .flat_map(|p| {
                     let white = u16::from(255 - p[3]);
                     [p[0], p[1], p[2]].map(|ink| ((u16::from(255 - ink) * white + 127) / 255) as u8)

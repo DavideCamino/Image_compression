@@ -259,7 +259,7 @@ void WorkflowTest::localDropAndCustomTarget()
 {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
-    const auto source = directory.filePath(QStringLiteral("caf\u00e9.png"));
+    const auto source = directory.filePath(QStringLiteral("caf\u00e9 photo.png"));
     QVERIFY(QFile::copy(fixture("alpha.png"), source));
 
     QMimeData mime;
@@ -285,7 +285,7 @@ void WorkflowTest::localDropAndCustomTarget()
     QTRY_VERIFY(cellContains(fileTable, 0, 1, "Saved") && !dialogs.clearCounts.isEmpty());
     QCOMPARE(dialogs.calls, (QStringList{"warnings", "destination", "clear"}));
     QCOMPARE(dialogs.warnings.size(), 1);
-    const auto output = directory.filePath(QStringLiteral("Compress/caf\u00e9.jpg"));
+    const auto output = directory.filePath(QStringLiteral("Compress/caf\u00e9 photo.jpg"));
     QVERIFY(readBytes(output).startsWith("\xff\xd8"));
 }
 
