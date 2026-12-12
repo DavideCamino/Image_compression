@@ -54,7 +54,8 @@ For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.web
 
 ## Packaging
 
-- [Windows x86-64 single executable](packaging/windows/README.md): build with static Qt and MSVC runtime, then test the executable alone on a clean Windows x64 VM. Read the licensing notes before attempting redistribution.
+- [Windows x86-64 installer](packaging/windows/INSTALLER.md): stage the MSYS2 UCRT64 app and its DLLs, then compile an Inno Setup installer. Clean-VM and redistribution checks are still required.
+- [Legacy Windows static prototype](packaging/windows/README.md): the existing Windows release workflow still uses the MSVC/static Qt build pending installer validation.
 - [Linux x86-64 Flatpak](packaging/flatpak/README.md): prepare the vendored Cargo build inputs, build in the KDE SDK, then test the installed app’s directory picker and write access through the desktop portal.
 
 **Verification:** The Phase 4 desktop workflow passed the automated Qt tests on native Linux. The earlier Phase 1 Flatpak smoke test does not verify the current desktop workflow. The interactive installed-Flatpak portal check and clean Windows x64 VM check remain release-validation steps.
