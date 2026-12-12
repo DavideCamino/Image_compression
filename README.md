@@ -6,7 +6,7 @@ See [implementation.md](implementation.md) for the full specification and plan.
 
 ## Build and test locally
 
-Use an x86-64 Linux toolchain (GNU) or a VS 2022 x64 developer prompt on Windows. Install Rust 1.88 or newer, CMake 3.24 or newer, Ninja, and Qt 6.8 or newer with Widgets. If CMake cannot find Qt, set the `CMAKE_PREFIX_PATH` environment variable to the Qt installation prefix.
+Use an x86-64 Linux toolchain (GNU) or a VS 2022 x64 developer prompt on Windows. Install Rust 1.88 or newer, CMake 3.24 or newer, Ninja, and Qt 6.8 or newer with Widgets. If you use `rustup`, it automatically selects the Rust version in `rust-toolchain.toml`. If CMake cannot find Qt, set the `CMAKE_PREFIX_PATH` environment variable to the Qt installation prefix.
 
 ```sh
 cargo run                         # build and launch the desktop app
