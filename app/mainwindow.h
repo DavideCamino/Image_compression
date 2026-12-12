@@ -8,7 +8,9 @@
 
 class BatchWorker;
 struct BatchReply;
+class PreviewPane;
 class QComboBox;
+class QImage;
 class QLabel;
 class QLineEdit;
 class QProgressBar;
@@ -53,6 +55,9 @@ private:
     void refreshRows(const BatchReply &reply);
     std::optional<quint64> targetBytes() const;
     QList<quint64> selectedIds() const;
+    void selectionChanged();
+    void requestPreview();
+    void showPreview(quint64 id, const QImage &image, const QString &error);
 
     Dialogs &dialogs_;
     QThread thread_;
@@ -62,6 +67,11 @@ private:
     bool hasConvertibleRows_ = false;
     int savedRows_ = 0;
 
+    QList<quint64> selectionHistory_;
+    std::optional<quint64> previewId_;
+    bool previewInFlight_ = false;
+    bool previewNeedsLoad_ = false;
+    PreviewPane *preview_ = nullptr;
     QTableWidget *fileTable_ = nullptr;
     QComboBox *sizePreset_ = nullptr;
     QLineEdit *customSize_ = nullptr;

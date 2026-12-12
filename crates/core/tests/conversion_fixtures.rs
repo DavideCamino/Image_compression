@@ -1,10 +1,10 @@
-use std::io::Cursor;
+use std::{io::Cursor, path::Path};
 
 use image::{
     codecs::{jpeg::JpegDecoder, tiff::TiffEncoder, webp::WebPEncoder},
     ExtendedColorType, ImageDecoder, ImageEncoder, ImageFormat, Rgb, RgbImage,
 };
-use image_compression_core::{convert, ConversionNotice, SizeTarget};
+use image_compression_core::{convert, preview, ConversionNotice, SizeTarget};
 
 const JPEG: &[u8] = include_bytes!("fixtures/orientation-6.jpg");
 const PNG: &[u8] = include_bytes!("fixtures/alpha.png");
@@ -32,6 +32,36 @@ fn assert_pixel_near(image: &RgbImage, x: u32, y: u32, expected: [u8; 3]) {
             .all(|(&actual, expected)| actual.abs_diff(expected) <= 24),
         "pixel ({x}, {y}): expected approximately {expected:?}, got {actual:?}"
     );
+}
+
+#[test]
+fn preview_matches_conversion_orientation_alpha_and_first_content() {
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let jpeg = preview(&fixtures.join("orientation-6.jpg")).unwrap();
+    assert_eq!(jpeg.dimensions(), (16, 32));
+    assert_pixel_near(&jpeg, 8, 8, [224, 32, 32]);
+    assert_pixel_near(&jpeg, 8, 24, [32, 48, 224]);
+
+    let png = preview(&fixtures.join("alpha.png")).unwrap();
+    assert_eq!(png.dimensions(), (48, 16));
+    assert_eq!(png.get_pixel(24, 8).0, [255, 255, 255]);
+    let webp = preview(&fixtures.join("two-frames.webp")).unwrap();
+    assert_eq!(webp.get_pixel(8, 8).0, [32, 48, 224]);
+    let tiff = preview(&fixtures.join("two-pages.tiff")).unwrap();
+    assert_eq!(tiff.get_pixel(8, 8).0, [32, 192, 48]);
+}
+
+#[test]
+fn preview_caps_the_long_edge_and_detects_format_from_content() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("wide.dat");
+    let original = RgbImage::from_pixel(2048, 100, Rgb([120, 25, 30]));
+    original
+        .save_with_format(&source, ImageFormat::Png)
+        .unwrap();
+    let pixels = preview(&source).unwrap();
+    assert_eq!(pixels.dimensions(), (1024, 50));
+    assert_eq!(pixels.get_pixel(512, 25).0, [120, 25, 30]);
 }
 
 #[test]

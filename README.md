@@ -2,6 +2,8 @@
 
 A local Rust + Qt desktop app that converts batches of PNG, JPEG, WebP and TIFF images to JPEG under a per-image size target. It does not modify the source files or overwrite existing outputs.
 
+Select an image to preview its original on the right. With multiple selected rows, the preview follows the most recently selected one. Drag the divider to adjust the preview and list widths.
+
 See [implementation.md](implementation.md) for the full specification and plan.
 
 ## Build and test locally

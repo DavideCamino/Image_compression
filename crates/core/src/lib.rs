@@ -6,6 +6,8 @@ mod batch_io;
 mod decode;
 mod target;
 
+use std::{io, path::Path};
+
 use image::{codecs::jpeg::JpegEncoder, imageops, ExtendedColorType, ImageFormat, RgbImage};
 use thiserror::Error;
 
@@ -13,6 +15,7 @@ pub use batch::{Batch, BatchRow, ConversionWarning, RowId, RowState};
 pub use target::{SizeTarget, SizeTargetError, SizeUnit, DEFAULT_TARGET_BYTES};
 
 const QUALITIES: [u8; 7] = [90, 85, 80, 75, 70, 65, 60];
+const PREVIEW_EDGE: u32 = 1024;
 
 /// Conversion succeeded; these notices do not prevent saving the resulting JPEG.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,19 +57,37 @@ pub enum ConversionError {
     Tiff(#[from] tiff::TiffError),
 }
 
-/// Validate and convert one image. Detect the format from content, not filename.
-/// A valid JPEG already within the cap is returned byte for byte, metadata included.
-/// If no encoding fits, return the smallest candidate with an oversized notice.
-/// All newly encoded JPEGs omit the source metadata.
-pub fn convert(input: &[u8], target: SizeTarget) -> Result<ConversionResult, ConversionError> {
+fn decode_input(input: &[u8]) -> Result<(ImageFormat, decode::Decoded), ConversionError> {
     if input.len() > decode::MAX_INPUT_BYTES {
         return Err(ConversionError::InputSizeLimit {
             max_bytes: decode::MAX_INPUT_BYTES,
         });
     }
     let format = image::guess_format(input).map_err(|_| ConversionError::UnsupportedFormat)?;
+    Ok((format, decode::decode(input, format)?))
+}
+
+/// Read an original using the same codec, orientation and limits as conversion.
+/// Return display pixels without changing batch state or writing any files.
+pub fn preview(source: &Path) -> io::Result<RgbImage> {
+    let bytes = batch_io::read_input(source).map_err(io::Error::other)?;
+    let (_, decoded) = decode_input(&bytes).map_err(io::Error::other)?;
+    let pixels = decoded.into_oriented_rgb();
+    let (width, height) = pixels.dimensions();
+    if width.max(height) <= PREVIEW_EDGE {
+        return Ok(pixels);
+    }
+    let (width, height) = dimensions_at(width, height, PREVIEW_EDGE);
+    Ok(imageops::thumbnail(&pixels, width, height))
+}
+
+/// Validate and convert one image. Detect the format from content, not filename.
+/// A valid JPEG already within the cap is returned byte for byte, metadata included.
+/// If no encoding fits, return the smallest candidate with an oversized notice.
+/// All newly encoded JPEGs omit the source metadata.
+pub fn convert(input: &[u8], target: SizeTarget) -> Result<ConversionResult, ConversionError> {
     // Decode even a JPEG within the target before allowing byte-for-byte pass-through.
-    let decoded = decode::decode(input, format)?;
+    let (format, decoded) = decode_input(input)?;
     if format == ImageFormat::Jpeg && input.len() as u64 <= target.bytes() {
         return Ok(ConversionResult {
             jpeg: input.to_vec(),

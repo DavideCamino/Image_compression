@@ -28,6 +28,12 @@ mod ffi {
         message: String,
     }
 
+    struct DesktopPreview {
+        width: u32,
+        height: u32,
+        rgb: Vec<u8>,
+    }
+
     extern "Rust" {
         fn default_target_bytes() -> u64;
         fn parse_target(text: &str, megabytes: bool) -> Result<u64>;
@@ -39,6 +45,7 @@ mod ffi {
         fn convert_row(self: &mut DesktopBatch, id: u64, target_bytes: u64) -> Result<()>;
         fn save(self: &mut DesktopBatch, destination: &[u8]) -> Result<()>;
         fn rows(self: &DesktopBatch) -> Vec<DesktopRow>;
+        fn preview(self: &DesktopBatch, id: u64) -> Result<DesktopPreview>;
         fn warnings(self: &DesktopBatch) -> Vec<DesktopWarning>;
         fn has_pending_saves(self: &DesktopBatch) -> bool;
         fn clear_saved(self: &mut DesktopBatch) -> usize;
@@ -144,6 +151,20 @@ impl DesktopBatch {
                 }
             })
             .collect()
+    }
+
+    fn preview(&self, id: u64) -> io::Result<ffi::DesktopPreview> {
+        let row = self
+            .core_ids
+            .get(&id)
+            .and_then(|core_id| self.batch.rows().iter().find(|row| row.id() == *core_id))
+            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "batch row does not exist"))?;
+        let pixels = image_compression_core::preview(row.source())?;
+        Ok(ffi::DesktopPreview {
+            width: pixels.width(),
+            height: pixels.height(),
+            rgb: pixels.into_raw(),
+        })
     }
 
     fn warnings(&self) -> Vec<ffi::DesktopWarning> {

@@ -6,6 +6,7 @@
 #include <QFile>
 
 #include <algorithm>
+#include <cstring>
 #include <utility>
 
 namespace core = image_compression;
@@ -122,4 +123,27 @@ void BatchWorker::save(const QString &destination)
 void BatchWorker::clearSaved()
 {
     perform([](auto &batch, BatchReply &) { batch.clear_saved(); });
+}
+
+void BatchWorker::preview(quint64 id)
+{
+    if (!session_) {
+        emit previewReady(id, {}, tr("The source image is no longer available."));
+        return;
+    }
+    try {
+        const auto pixels = session_->batch->preview(id);
+        QImage image(static_cast<int>(pixels.width), static_cast<int>(pixels.height), QImage::Format_RGB888);
+        if (image.isNull()) {
+            emit previewReady(id, {}, tr("Could not allocate the preview image."));
+            return;
+        }
+        // QImage owns the result and may pad each row; Rust RGB rows are packed.
+        const auto rowBytes = static_cast<std::size_t>(pixels.width) * 3;
+        for (int y = 0; y < image.height(); ++y)
+            std::memcpy(image.scanLine(y), pixels.rgb.data() + static_cast<std::size_t>(y) * rowBytes, rowBytes);
+        emit previewReady(id, image, {});
+    } catch (const rust::Error &error) {
+        emit previewReady(id, {}, QString::fromUtf8(error.what()));
+    }
 }

@@ -18,15 +18,71 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPlainTextEdit>
+#include <QPixmap>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QSet>
 #include <QSignalBlocker>
+#include <QSplitter>
 #include <QTableWidget>
 #include <QUrl>
 #include <QVBoxLayout>
 
 namespace core = image_compression;
+
+class PreviewPane final : public QLabel {
+public:
+    explicit PreviewPane(QWidget *parent) : QLabel(parent)
+    {
+        setObjectName(QStringLiteral("imagePreview"));
+        setAccessibleName(tr("Source image preview"));
+        setAlignment(Qt::AlignCenter);
+        setTextFormat(Qt::PlainText);
+        setWordWrap(true);
+        setFrameShape(QFrame::StyledPanel);
+        setMargin(8);
+        setMinimumSize(120, 100);
+        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+    }
+
+    void showMessage(const QString &message, const QString &detail = {})
+    {
+        thumbnail_ = {};
+        setToolTip(detail);
+        setText(message);
+    }
+
+    void showImage(const QImage &image)
+    {
+        thumbnail_ = QPixmap::fromImage(image);
+        setToolTip({});
+        fitImage();
+    }
+
+protected:
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QLabel::resizeEvent(event);
+        fitImage();
+    }
+
+private:
+    void fitImage()
+    {
+        if (thumbnail_.isNull())
+            return;
+        const auto size = contentsRect().marginsRemoved(QMargins(margin(), margin(), margin(), margin())).size();
+        if (size.isEmpty())
+            return;
+        const auto dpr = devicePixelRatioF();
+        auto scaled = thumbnail_.scaled(size * dpr, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        scaled.setDevicePixelRatio(dpr);
+        setPixmap(scaled);
+    }
+
+    QPixmap thumbnail_;
+};
 
 namespace {
 constexpr auto idRole = Qt::UserRole;
@@ -126,6 +182,7 @@ MainWindow::MainWindow(Dialogs &dialogs, QWidget *parent)
     worker_->moveToThread(&thread_);
     connect(&thread_, &QThread::finished, worker_, &QObject::deleteLater);
     connect(worker_, &BatchWorker::completed, this, &MainWindow::finished, Qt::QueuedConnection);
+    connect(worker_, &BatchWorker::previewReady, this, &MainWindow::showPreview, Qt::QueuedConnection);
     connect(worker_, &BatchWorker::progress, this,
         [this](int index, int total, const QString &source) {
             if (work_ != Work::Convert)
@@ -163,7 +220,12 @@ void MainWindow::buildUi()
     fileActions->addStretch();
     layout->addLayout(fileActions);
 
-    fileTable_ = new QTableWidget(0, 2, panel);
+    auto *splitter = new QSplitter(Qt::Horizontal, panel);
+    splitter->setObjectName(QStringLiteral("previewSplitter"));
+    splitter->setChildrenCollapsible(false);
+    preview_ = new PreviewPane(splitter);
+    preview_->showMessage(tr("Select an image to preview."));
+    fileTable_ = new QTableWidget(0, 2, splitter);
     fileTable_->setObjectName(QStringLiteral("fileTable"));
     fileTable_->setHorizontalHeaderLabels({tr("Source image"), tr("Status")});
     fileTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
@@ -174,7 +236,10 @@ void MainWindow::buildUi()
     fileTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
     fileTable_->setAcceptDrops(false);
     fileTable_->viewport()->setAcceptDrops(false);
-    layout->addWidget(fileTable_, 1);
+    splitter->addWidget(fileTable_);
+    splitter->addWidget(preview_);
+    splitter->setSizes({500, 250});
+    layout->addWidget(splitter, 1);
 
     auto *settings = new QHBoxLayout;
     auto *sizeLabel = new QLabel(tr("Target per image:"), panel);
@@ -228,7 +293,10 @@ void MainWindow::buildUi()
     connect(removeButton_, &QPushButton::clicked, this, &MainWindow::removeSelected);
     connect(convertButton_, &QPushButton::clicked, this, &MainWindow::convert);
     connect(saveButton_, &QPushButton::clicked, this, [this] { chooseAndSave(); });
-    connect(fileTable_, &QTableWidget::itemSelectionChanged, this, &MainWindow::updateControls);
+    connect(fileTable_, &QTableWidget::itemSelectionChanged, this, [this] {
+        selectionChanged();
+        updateControls();
+    });
     connect(sizePreset_, &QComboBox::currentIndexChanged, this, &MainWindow::updateControls);
     connect(customSize_, &QLineEdit::textChanged, this, &MainWindow::updateControls);
     connect(customUnit_, &QComboBox::currentIndexChanged, this, &MainWindow::updateControls);
@@ -272,6 +340,58 @@ QList<quint64> MainWindow::selectedIds() const
     for (const auto &index : fileTable_->selectionModel()->selectedRows(0))
         ids.append(index.data(idRole).toULongLong());
     return ids;
+}
+
+void MainWindow::selectionChanged()
+{
+    const auto selected = selectedIds();
+    const QSet<quint64> selectedSet(selected.begin(), selected.end());
+    selectionHistory_.removeIf([&](quint64 id) { return !selectedSet.contains(id); });
+    const QSet<quint64> previous(selectionHistory_.begin(), selectionHistory_.end());
+    const auto *current = fileTable_->item(fileTable_->currentRow(), 0);
+    const auto focus = current ? std::optional<quint64>(current->data(idRole).toULongLong()) : std::nullopt;
+    for (const auto id : selected) {
+        if (id != focus && !previous.contains(id))
+            selectionHistory_.append(id);
+    }
+    // For range selection, prefer the newly selected current row over the other new rows.
+    if (focus && selectedSet.contains(*focus) && !previous.contains(*focus))
+        selectionHistory_.append(*focus);
+
+    const auto desired = selectionHistory_.isEmpty()
+        ? std::nullopt : std::optional<quint64>(selectionHistory_.last());
+    if (previewId_ != desired) {
+        previewId_ = desired;
+        previewNeedsLoad_ = desired.has_value();
+        preview_->showMessage(desired ? tr("Loading preview…") : tr("Select an image to preview."));
+        requestPreview();
+    }
+}
+
+void MainWindow::requestPreview()
+{
+    // Keep at most one decode queued so rapid selection changes cannot build a backlog.
+    if (previewInFlight_ || !previewNeedsLoad_ || !previewId_ || work_ != Work::Idle)
+        return;
+    previewInFlight_ = true;
+    QMetaObject::invokeMethod(worker_, [worker = worker_, id = *previewId_] {
+        worker->preview(id);
+    }, Qt::QueuedConnection);
+}
+
+void MainWindow::showPreview(quint64 id, const QImage &image, const QString &error)
+{
+    previewInFlight_ = false;
+    if (id != previewId_) {
+        requestPreview();
+        return;
+    }
+    previewNeedsLoad_ = false;
+    if (image.isNull()) {
+        preview_->showMessage(tr("Preview unavailable."), error);
+    } else {
+        preview_->showImage(image);
+    }
 }
 
 void MainWindow::removeSelected()
@@ -394,11 +514,13 @@ void MainWindow::refreshRows(const BatchReply &reply)
         else
             hasConvertibleRows_ = true;
     }
+    selectionChanged();
 }
 
 void MainWindow::setWork(Work work, const QString &status)
 {
     work_ = work;
+    requestPreview();
     status_->setText(status);
     status_->setToolTip({});
     const bool running = work == Work::Convert || work == Work::Save;

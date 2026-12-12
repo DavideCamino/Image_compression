@@ -5,9 +5,11 @@
 #include <QDragEnterEvent>
 #include <QFile>
 #include <QFileInfo>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMimeData>
 #include <QPushButton>
+#include <QSplitter>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QUrl>
@@ -98,6 +100,8 @@ private slots:
     void localDropAndCustomTarget();
     void destinationFailureIsReportedSeparately();
     void removeMultipleSelectedRows();
+    void previewTracksMostRecentSelection();
+    void previewResizesAndClears();
     void invalidCustomSizeDisablesConversion_data();
     void invalidCustomSizeDisablesConversion();
 
@@ -334,6 +338,90 @@ void WorkflowTest::removeMultipleSelectedRows()
     for (const QString &path : paths)
         QCOMPARE(readBytes(path), png);
     QCOMPARE(dialogs.calls, QStringList{"add"});
+}
+
+void WorkflowTest::previewTracksMostRecentSelection()
+{
+    auto *preview = window->findChild<QLabel *>("imagePreview");
+    QVERIFY(preview);
+    addInputs({fixture("two-frames.webp"), fixture("two-pages.tiff"), fixture("alpha.png")});
+    QTRY_COMPARE(fileTable->rowCount(), 3);
+    QTRY_VERIFY(addButton->isEnabled());
+
+    const auto clickRow = [this](int row, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+        QTest::mouseClick(fileTable->viewport(), Qt::LeftButton, modifiers,
+                          fileTable->visualItemRect(fileTable->item(row, 0)).center());
+    };
+    const auto previewColor = [preview] {
+        const auto image = preview->pixmap().toImage();
+        return image.isNull() ? QColor{} : image.pixelColor(image.width() / 2, image.height() / 2);
+    };
+    clickRow(1);
+    QTRY_COMPARE(previewColor(), QColor(32, 192, 48)); // TIFF first page.
+    clickRow(0, Qt::ControlModifier);
+    QCOMPARE(fileTable->selectionModel()->selectedRows().size(), 2);
+    QTRY_COMPARE(previewColor(), QColor(32, 48, 224)); // WebP first frame, even though row 0 is above row 1.
+    clickRow(0, Qt::ControlModifier);
+    QTRY_COMPARE(previewColor(), QColor(32, 192, 48)); // Falls back to the remaining TIFF.
+
+    // Rapid replacement selections must finish on the last row, not an earlier decode.
+    clickRow(0);
+    clickRow(2);
+    clickRow(1);
+    QTRY_COMPARE(previewColor(), QColor(32, 192, 48));
+    addInputs({fixture("orientation-6.jpg")});
+    QTRY_COMPARE(fileTable->rowCount(), 4);
+    QCOMPARE(fileTable->selectionModel()->selectedRows().size(), 1);
+    QCOMPARE(previewColor(), QColor(32, 192, 48));
+
+    // A range selection should preview its newly selected endpoint.
+    clickRow(3, Qt::ShiftModifier);
+    QTRY_VERIFY(preview->pixmap().height() > preview->pixmap().width());
+}
+
+void WorkflowTest::previewResizesAndClears()
+{
+    auto *preview = window->findChild<QLabel *>("imagePreview");
+    auto *splitter = window->findChild<QSplitter *>("previewSplitter");
+    QVERIFY(preview && splitter);
+    QCOMPARE(splitter->indexOf(fileTable), 0);
+    QCOMPARE(splitter->indexOf(preview), 1);
+    QVERIFY(!preview->text().isEmpty());
+
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto invalid = directory.filePath("invalid.jpg");
+    QVERIFY(writeBytes(invalid, "not an image"));
+    addInputs({fixture("alpha.png"), invalid});
+    QTRY_COMPARE(fileTable->rowCount(), 2);
+    QTRY_VERIFY(addButton->isEnabled());
+    const auto selectRow = [this](int row) {
+        fileTable->selectionModel()->setCurrentIndex(fileTable->model()->index(row, 0),
+            QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    };
+    selectRow(0);
+    QCOMPARE(fileTable->selectionModel()->selectedRows().size(), 1);
+    QTRY_VERIFY2(!preview->pixmap().isNull(), qPrintable(preview->text() + " " + preview->toolTip()));
+    splitter->setSizes({550, 150});
+    const auto narrow = preview->pixmap().deviceIndependentSize();
+    const auto tableWide = fileTable->width();
+    splitter->setSizes({300, 400});
+    const auto wide = preview->pixmap().deviceIndependentSize();
+    QVERIFY(wide.width() > narrow.width());
+    QVERIFY(fileTable->width() < tableWide);
+    QVERIFY(wide.width() <= preview->width());
+    QVERIFY(wide.height() <= preview->height());
+    QVERIFY(qAbs(wide.width() - 3 * wide.height()) <= 3);
+
+    selectRow(1);
+    QTRY_COMPARE(preview->text(), QStringLiteral("Preview unavailable."));
+    QVERIFY(!preview->toolTip().isEmpty());
+    QVERIFY(convertButton->isEnabled());
+    QCOMPARE(dialogs.calls, QStringList({"add"}));
+    removeButton->click();
+    QTRY_COMPARE(fileTable->rowCount(), 1);
+    QCOMPARE(preview->text(), QStringLiteral("Select an image to preview."));
+    QVERIFY(preview->pixmap().isNull());
 }
 
 void WorkflowTest::invalidCustomSizeDisablesConversion_data()

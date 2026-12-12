@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QImage>
 #include <QList>
 #include <QObject>
 #include <QStringList>
@@ -40,10 +41,12 @@ public:
     void convert(quint64 target);
     void save(const QString &destination);
     void clearSaved();
+    void preview(quint64 id);
 
 signals:
     void progress(int index, int total, const QString &source);
     void completed(const BatchReply &reply);
+    void previewReady(quint64 id, const QImage &image, const QString &error);
 
 private:
     using Task = std::function<void(image_compression::DesktopBatch &, BatchReply &)>;

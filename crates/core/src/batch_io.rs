@@ -49,7 +49,7 @@ pub(crate) fn stage(
     Ok((staged.into_temp_path(), converted.notices))
 }
 
-fn read_input(source: &Path) -> Result<Vec<u8>, StageError> {
+pub(crate) fn read_input(source: &Path) -> Result<Vec<u8>, StageError> {
     // Reject non-files before opening them (e.g. a pipe that would block).
     checked_size(&fs::metadata(source).map_err(StageError::Read)?)?;
     let file = File::open(source).map_err(StageError::Read)?;

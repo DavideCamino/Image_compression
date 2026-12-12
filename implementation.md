@@ -54,7 +54,7 @@ Release targets: one self-contained Windows x86-64 `.exe` and a Linux x86-64 Fla
 
 ## Phase 4 desktop integration
 
-The Qt window owns the list, size controls and dialogs. A worker thread owns the Rust batch for its entire lifetime and reports progress and row snapshots back to the UI thread. Convert handles pending rows regardless of selection; selecting rows only affects Remove. Save uses the staged JPEGs even if the size control was edited after conversion. Qt workflow tests drive the window with simulated dialog responses; package-specific native chooser checks are documented separately.
+The Qt window owns the list, preview, size controls and dialogs. A horizontal splitter lets the user adjust the widths of the left list and right preview. The original source preview follows the most recently selected row that is still selected, and clears when the selection is empty. The worker thread owns the Rust batch for its entire lifetime and reports progress, row snapshots and bounded thumbnails back to the UI thread. Preview uses the conversion decoders off the UI thread and discards results for obsolete selections. Selecting rows affects only Preview and Remove; Convert handles pending rows regardless of selection. Save uses the staged JPEGs even if the size control was edited after conversion. Qt workflow tests drive the window with simulated dialog responses; package-specific native chooser checks are documented separately.
 
 ## Phased implementation plan
 
