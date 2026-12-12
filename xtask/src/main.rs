@@ -64,7 +64,6 @@ fn run() -> Result<i32, String> {
                 "Ninja",
                 "-DCMAKE_BUILD_TYPE=Release",
                 "-DBUILD_TESTING=OFF",
-                "-DIMAGE_COMPRESSION_STANDALONE=OFF",
                 "-D",
             ])
             .arg(runtime_directory),
@@ -101,7 +100,7 @@ fn cmake(command: &mut Command, step: &str) -> Result<(), String> {
         return Ok(());
     }
     let hint = if step == "configure" {
-        " Check that Ninja and Qt 6.8+ Widgets are installed; set CMAKE_PREFIX_PATH to the Qt prefix if needed. On Windows, use an MSYS2 UCRT64 shell with matching Qt and Rust, or a VS 2022 x64 developer prompt with MSVC Qt."
+        " Check that Ninja and Qt 6.8+ Widgets are installed; set CMAKE_PREFIX_PATH to the Qt prefix if needed. On Windows, build from the MSYS2 UCRT64 shell."
     } else {
         ""
     };

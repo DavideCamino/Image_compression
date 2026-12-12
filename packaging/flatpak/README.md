@@ -60,4 +60,4 @@ xmllint --noout "$pkg/$id.svg"
 
 ## Release follow-up
 
-The package uses the KDE runtime's dynamically linked Qt (rather than distributing a separate static Qt build). Before public release, confirm the applicable Qt licensing route, provide the application and bundled dependency notices, and add the confirmed project license and release information to AppStream.
+The package uses the KDE runtime's dynamically linked Qt. Before public release, confirm the applicable Qt licensing route, provide the application and bundled dependency notices, and add the confirmed project license and release information to AppStream.

@@ -17,7 +17,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,qt6-base,rust}
 export CMAKE_PREFIX_PATH="$(cygpath -m "$MINGW_PREFIX")"
 ```
 
-Use the MSYS2-packaged Rust toolchain (`rustc -vV` should report `x86_64-pc-windows-gnu`); it is not pinned by `rust-toolchain.toml`. Do not mix in Git Bash, MSVC Qt or another MSYS2 environment. If switching toolchains, use a fresh CMake build directory and Cargo target directory. The existing VS 2022 x64 / MSVC Qt build remains available. On either platform, if CMake cannot find Qt, set `CMAKE_PREFIX_PATH` to the Qt installation prefix.
+Use the MSYS2-packaged Rust toolchain (`rustc -vV` should report `x86_64-pc-windows-gnu`); it is not pinned by `rust-toolchain.toml`. If a build directory was configured with a different toolchain, use a fresh CMake build directory and Cargo target directory. On either platform, if CMake cannot find Qt, set `CMAKE_PREFIX_PATH` to the Qt installation prefix.
 
 ```sh
 cargo run                         # build and launch the desktop app
@@ -26,11 +26,11 @@ cargo xtask build                  # build without launching
 cargo xtask run -- --smoke-test    # launch and exit automatically
 ```
 
-The `xtask` uses CMake and Ninja. It writes the executable to `target/xtask/desktop/bin/` by default (or under `CARGO_TARGET_DIR` if set). This is a local development build, not a Flatpak or standalone Windows release. Plain `cargo build` still only builds the Rust workspace.
+The `xtask` uses CMake and Ninja. It writes the executable to `target/xtask/desktop/bin/` by default (or under `CARGO_TARGET_DIR` if set). This is a local development build, not a Flatpak or Windows installer. Plain `cargo build` still only builds the Rust workspace.
 
 ### Run the tests
 
-The direct CMake build below also needs Qt Test (included in the MSYS2 `qt6-base` package). On Windows, run from UCRT64 so its Qt DLLs are on `PATH`; for MSVC, add the matching Qt `bin` directory to `PATH`.
+The direct CMake build below also needs Qt Test (included in the MSYS2 `qt6-base` package). On Windows, use the same shell so the Qt DLLs are on `PATH`.
 
 ```sh
 cargo fmt --all -- --check
@@ -54,8 +54,7 @@ For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.web
 
 ## Packaging
 
-- [Windows x86-64 installer](packaging/windows/INSTALLER.md): stage the MSYS2 UCRT64 app and its DLLs, then compile an Inno Setup installer. Clean-VM and redistribution checks are still required.
-- [Legacy Windows static prototype](packaging/windows/README.md): retained for reference; no longer used by GitHub Actions.
+- [Windows x86-64 installer](packaging/windows/README.md): stage the app and its DLLs, then compile an Inno Setup installer. Clean-VM and redistribution checks are still required.
 - [Linux x86-64 Flatpak](packaging/flatpak/README.md): prepare the vendored Cargo build inputs, build in the KDE SDK, then test the installed app’s directory picker and write access through the desktop portal.
 
 **Verification:** The Phase 4 desktop workflow passed the automated Qt tests on native Linux. The earlier Phase 1 Flatpak smoke test does not verify the current desktop workflow. The interactive installed-Flatpak portal check and clean Windows x64 VM check remain release-validation steps.
@@ -64,9 +63,9 @@ For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.web
 
 | Workflow | Trigger | Result |
 |---|---|---|
-| [Test](.github/workflows/test.yml) | Push, manual, published release | Runs Rust and Qt checks on Linux x86-64 and Windows x64 (MSYS2 UCRT64). Does not produce a release binary. |
+| [Test](.github/workflows/test.yml) | Push, manual, published release | Runs Rust and Qt checks on Linux x86-64 and Windows x64. Does not produce a release binary. |
 | [Build Linux Flatpak](.github/workflows/flatpak.yml) | Manual, published release | Builds and smoke-tests `ImageCompression-x86_64.flatpak`. |
-| [Build Windows Installer](.github/workflows/windows-exe.yml) | Manual, published release | Builds and tests the UCRT64 app, stages its DLLs, and compiles `ImageCompression-Setup-<version>-x64.exe` with Inno Setup. |
+| [Build Windows Installer](.github/workflows/windows-installer.yml) | Manual, published release | Builds and tests the app, stages its DLLs, and compiles `ImageCompression-Setup-<version>-x64.exe` with Inno Setup. |
 
 To trigger a workflow manually, open **Actions**, select the workflow, and click **Run workflow**. The workflow must exist on the default branch. Manual runs never modify a release. Published-release runs build the tagged commit.
 

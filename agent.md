@@ -10,4 +10,4 @@ This is a local Rust + Qt desktop app that converts batches of images to JPEG un
 - Never modify inputs, replace existing outputs, or write to the destination before it is chosen. Keep staged results available after a canceled picker. Clearing rows must never delete saved files.
 - Add regression tests for observable changes, using small non-sensitive fixtures. Include error paths, exact byte limits, collisions and partial batches, not just successful conversion.
 - Once the build exists, run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and the applicable CMake/CTest UI checks before reporting a phase complete. Report any platform or packaging checks not run.
-- Keep phase exit checks and documentation in sync with delivered behavior. Do not silently relax the single-EXE requirement or change the compression fallback to make a test pass.
+- Keep phase exit checks and documentation in sync with delivered behavior. The Windows installer must bundle the required runtime DLLs and plugins. Do not change the compression fallback to make a test pass.

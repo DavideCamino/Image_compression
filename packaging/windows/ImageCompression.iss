@@ -1,6 +1,6 @@
 ; Build with ISCC /DStageDir=<absolute path> /DAppVersion=<version> /O<output dir>.
 #ifndef StageDir
-  #error StageDir must point to a fresh directory produced by stage-ucrt64.sh
+  #error StageDir must point to a fresh directory produced by stage-app.sh
 #endif
 #ifndef AppVersion
   #error AppVersion must be supplied on the command line

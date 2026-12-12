@@ -18,7 +18,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Install UCRT64 build tools
+      - name: Install Windows build tools
         uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: UCRT64
@@ -40,7 +40,7 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "-DCMAKE_PREFIX_PATH=$(cygpath -m "$MINGW_PREFIX")"
           cmake --build build --parallel 3
           ctest --test-dir build --output-on-failure --no-tests=error
-          bash packaging/windows/stage-ucrt64.sh build/image-compression.exe build/installer-stage
+          bash packaging/windows/stage-app.sh build/image-compression.exe build/installer-stage
           if [[ -d packaging/windows/licenses ]]; then
             cp -R -- packaging/windows/licenses build/installer-stage/licenses
           fi

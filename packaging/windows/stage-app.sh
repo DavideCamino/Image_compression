@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Stage the native app and its PE import dependencies from the matching UCRT64 prefix.
+# Stage the app and its PE import dependencies from the build environment.
 set -euo pipefail
 export LC_ALL=C
 
 if [[ ${MSYSTEM:-} != UCRT64 || ${MINGW_PREFIX:-} != /ucrt64 || $# != 2 ]]; then
-    echo 'Usage (from MSYS2 UCRT64): bash packaging/windows/stage-ucrt64.sh <image-compression.exe> <new-stage-directory>' >&2
+    echo 'Usage (from MSYS2 UCRT64): bash packaging/windows/stage-app.sh <image-compression.exe> <new-stage-directory>' >&2
     exit 2
 fi
 
