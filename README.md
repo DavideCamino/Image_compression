@@ -55,7 +55,7 @@ For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.web
 ## Packaging
 
 - [Windows x86-64 installer](packaging/windows/INSTALLER.md): stage the MSYS2 UCRT64 app and its DLLs, then compile an Inno Setup installer. Clean-VM and redistribution checks are still required.
-- [Legacy Windows static prototype](packaging/windows/README.md): the existing Windows release workflow still uses the MSVC/static Qt build pending installer validation.
+- [Legacy Windows static prototype](packaging/windows/README.md): retained for reference; no longer used by GitHub Actions.
 - [Linux x86-64 Flatpak](packaging/flatpak/README.md): prepare the vendored Cargo build inputs, build in the KDE SDK, then test the installed app’s directory picker and write access through the desktop portal.
 
 **Verification:** The Phase 4 desktop workflow passed the automated Qt tests on native Linux. The earlier Phase 1 Flatpak smoke test does not verify the current desktop workflow. The interactive installed-Flatpak portal check and clean Windows x64 VM check remain release-validation steps.
@@ -64,8 +64,10 @@ For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.web
 
 | Workflow | Trigger | Result |
 |---|---|---|
-| [Test](.github/workflows/test.yml) | Every push | Rust formatting, Clippy, Rust tests, and CMake/CTest on Linux x86-64 and Windows x64 (MSYS2 UCRT64). Windows builds the desktop app once and uses CTest to smoke-test it. |
-| [Build Linux Flatpak](.github/workflows/flatpak.yml) | Published GitHub release | Builds and smoke-tests `ImageCompression-x86_64.flatpak` for the release commit. |
-| [Build Windows EXE](.github/workflows/windows-exe.yml) | Published GitHub release | Builds static Qt, runs CTest, and produces a single `image-compression.exe` for the release commit. |
+| [Test](.github/workflows/test.yml) | Push, manual, published release | Runs Rust and Qt checks on Linux x86-64 and Windows x64 (MSYS2 UCRT64). Does not produce a release binary. |
+| [Build Linux Flatpak](.github/workflows/flatpak.yml) | Manual, published release | Builds and smoke-tests `ImageCompression-x86_64.flatpak`. |
+| [Build Windows Installer](.github/workflows/windows-exe.yml) | Manual, published release | Builds and tests the UCRT64 app, stages its DLLs, and compiles `ImageCompression-Setup-<version>-x64.exe` with Inno Setup. |
 
-Both release workflows build regardless of upload settings. After the redistribution requirements in the packaging guides are satisfied, set the repository Actions variable `RELEASE_BINARY_UPLOAD_APPROVED` to `true` under **Settings → Secrets and variables → Actions → Variables** to retain downloadable binaries. The binaries appear under **Artifacts** on the corresponding workflow runs; they are not attached to the GitHub release or published to Flathub.
+To trigger a workflow manually, open **Actions**, select the workflow, and click **Run workflow**. The workflow must exist on the default branch. Manual runs never modify a release. Published-release runs build the tagged commit.
+
+Both packaging workflows build regardless of upload settings. After satisfying the redistribution requirements, set the repository Actions variable `RELEASE_BINARY_UPLOAD_APPROVED` to `true` under **Settings → Secrets and variables → Actions → Variables**. With approval, both manual and release-triggered builds retain Actions artifacts; release-triggered builds also attach the binaries to the release’s **Assets**. The Flatpak is not published to Flathub.

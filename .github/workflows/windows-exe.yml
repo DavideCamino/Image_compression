@@ -1,59 +1,109 @@
-name: Build Windows EXE
+name: Build Windows Installer
 
 on:
+  workflow_dispatch:
   release:
     types: [published]
 
 permissions:
   contents: read
 
-env:
-  RUSTUP_TOOLCHAIN: '1.88.0'
-  CMAKE_BUILD_PARALLEL_LEVEL: '3'
-
 jobs:
-  windows-exe:
+  installer:
     runs-on: windows-2022
-    timeout-minutes: 90
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Install Rust and CMake
+      - name: Install UCRT64 build tools
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          path-type: strict
+          update: true
+          cache: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-rust
+
+      - name: Build, test and stage the app
+        shell: msys2 {0}
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "-DCMAKE_PREFIX_PATH=$(cygpath -m "$MINGW_PREFIX")"
+          cmake --build build --parallel 3
+          ctest --test-dir build --output-on-failure --no-tests=error
+          bash packaging/windows/stage-ucrt64.sh build/image-compression.exe build/installer-stage
+          if [[ -d packaging/windows/licenses ]]; then
+            cp -R -- packaging/windows/licenses build/installer-stage/licenses
+          fi
+
+      - name: Smoke-test the staged app without the build toolchain
         shell: pwsh
         run: |
-          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
-          if ($LASTEXITCODE -ne 0) { throw 'Rust installation failed.' }
-          python -m pip install --disable-pip-version-check cmake==3.31.6
-          if ($LASTEXITCODE -ne 0) { throw 'CMake installation failed.' }
+          $exe = (Resolve-Path .\build\installer-stage\image-compression.exe).Path
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Get-ChildItem Env:QT* | Remove-Item
+          $app = Start-Process $exe -ArgumentList '--smoke-test' -WorkingDirectory $env:RUNNER_TEMP -PassThru
+          if (-not $app.WaitForExit(20000)) {
+            $app.Kill()
+            throw 'The staged application did not exit after the smoke test.'
+          }
+          if ($app.ExitCode -ne 0) { throw "App smoke test exited with $($app.ExitCode)." }
 
-      - name: Build and test the statically linked x64 app
+      - name: Install Inno Setup and compile the installer
         shell: pwsh
         run: |
-          $cmakeBin = python -c 'import cmake; print(cmake.CMAKE_BIN_DIR)'
-          if ($LASTEXITCODE -ne 0) { throw 'Could not locate CMake.' }
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-          $vs = & $vswhere -latest -products '*' -version '[17.0,18.0)' `
-            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          if ($LASTEXITCODE -ne 0 -or -not $vs) { throw 'VS 2022 x64 tools not found.' }
-          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
-          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
-          $env:Path = "$cmakeBin;$env:Path"
-          $work = Join-Path $env:RUNNER_TEMP 'ic'
-          ./packaging/windows/Build-Prototype.ps1 -WorkDir $work -AcceptQtOpenSourceTerms
-          Get-FileHash (Join-Path $work 'prototype/image-compression.exe') -Algorithm SHA256
+          choco install innosetup --version=6.7.1 --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed.' }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          $versions = @(Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"\s*$')
+          if ($versions.Count -ne 1) { throw 'Could not read the workspace version from Cargo.toml.' }
+          $version = $versions[0].Matches[0].Groups[1].Value
+          $stage = (Resolve-Path .\build\installer-stage).Path
+          $out = (New-Item -ItemType Directory .\build\installer-output).FullName
+          & $iscc "/DStageDir=$stage" "/DAppVersion=$version" "/O$out" .\packaging\windows\ImageCompression.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
+          Get-FileHash (Join-Path $out "ImageCompression-Setup-$version-x64.exe") -Algorithm SHA256
 
-      - name: Upload single-EXE build artifact
+      - name: Upload installer build artifact
         if: vars.RELEASE_BINARY_UPLOAD_APPROVED == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ImageCompression-windows-x86_64
-          path: ${{ runner.temp }}/ic/prototype/image-compression.exe
+          path: build/installer-output/ImageCompression-Setup-*-x64.exe
           if-no-files-found: error
 
       - name: Report upload gate
         if: vars.RELEASE_BINARY_UPLOAD_APPROVED != 'true'
         shell: pwsh
-        run: Write-Host 'Built and tested the EXE. Upload is disabled pending redistribution approval.'
+        run: Write-Host 'Built the installer. Upload is disabled pending redistribution approval.'
+
+  publish:
+    if: github.event_name == 'release' && vars.RELEASE_BINARY_UPLOAD_APPROVED == 'true'
+    needs: installer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ImageCompression-windows-x86_64
+      - name: Attach installer to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          shopt -s nullglob
+          installers=(ImageCompression-Setup-*-x64.exe)
+          [[ ${#installers[@]} -eq 1 ]] || { echo 'Expected exactly one installer.' >&2; exit 1; }
+          gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "${installers[0]}"
