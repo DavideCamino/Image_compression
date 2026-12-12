@@ -46,6 +46,12 @@ Release targets: one self-contained Windows x86-64 `.exe` and a Linux x86-64 Fla
 
 `image_compression_core::convert` accepts the bytes of one input and a positive `SizeTarget`. It returns JPEG bytes and saveable notices, or a conversion error with no output. It does not read or write files. The size parser accepts decimal KB/MB values that resolve to an exact positive byte count, without floats. The codec inputs are bounded at 128 MiB compressed, 16,384 pixels per edge and 64 million pixels total, with a 512 MiB decoder allocation limit where supported. These limits are implementation safeguards, not size-target presets or an overall process memory guarantee.
 
+## Phase 3 batch interface
+
+`Batch` owns the input list, stable row IDs and private, on-disk staging. A caller can convert all pending rows or convert one row at a time to report progress. After conversion, `conversion_warnings()` groups each notice or conversion failure with its row. `has_pending_saves()` indicates whether there is anything to publish. A canceled directory picker does not call `save`; staged files remain ready. Repeating conversion at the same target reuses staged bytes, while explicitly converting at a new target replaces unsaved staged results. Saved rows are not retried.
+
+`save` streams staged files into a temporary file in the chosen `Compress` directory before committing each unique name with no-replace semantics. Destination setup errors affect all pending rows; individual write errors leave other rows eligible to finish. Both keep failed rows staged for retry. Removing rows drops their temporary files, and `clear_saved()` only removes saved rows from the batch, leaving all originals and published files untouched.
+
 ## Phased implementation plan
 
 Phase 1 build commands and package acceptance checklists are linked from [README.md](README.md).

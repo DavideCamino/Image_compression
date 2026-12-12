@@ -1,12 +1,15 @@
 //! In-process, per-image JPEG conversion. No UI, file writes, or batch state.
 #![forbid(unsafe_code)]
 
+mod batch;
+mod batch_io;
 mod decode;
 mod target;
 
 use image::{codecs::jpeg::JpegEncoder, imageops, ExtendedColorType, ImageFormat, RgbImage};
 use thiserror::Error;
 
+pub use batch::{Batch, BatchRow, ConversionWarning, RowId, RowState};
 pub use target::{SizeTarget, SizeTargetError, SizeUnit, DEFAULT_TARGET_BYTES};
 
 const QUALITIES: [u8; 7] = [90, 85, 80, 75, 70, 65, 60];

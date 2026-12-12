@@ -1,6 +1,6 @@
 # Image Compression
 
-A Rust + Qt desktop app for batch image compression. Phase 2 adds the [Rust conversion core](crates/core/src/lib.rs). Run `cargo test --locked -p image-compression-core` to exercise it on image fixtures. **The window is still the Phase 1 packaging prototype; it does not convert images yet.** Its **Check destination access…** button tests the native directory chooser and write access to a `Compress` subdirectory. Use an empty test directory; the check leaves the subdirectory in place, but removes its temporary probe file.
+A Rust + Qt desktop app for batch image compression. The [Rust conversion core](crates/core/src/lib.rs) converts individual images, and the [batch core](crates/core/src/batch.rs) stages, retries, and saves results without overwriting existing files. Run `cargo test --locked -p image-compression-core` to exercise both on image fixtures. **The window is still the Phase 1 packaging prototype; it does not convert images yet.** Its **Check destination access…** button tests the native directory chooser and write access to a `Compress` subdirectory. Use an empty test directory; the check leaves the subdirectory in place, but removes its temporary probe file.
 
 See [implementation.md](implementation.md) for the full specification and plan.
 
