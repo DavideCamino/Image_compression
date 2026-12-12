@@ -75,21 +75,39 @@ add_custom_target(rust-bridge
     VERBATIM
 )
 
+set(CMAKE_AUTOMOC ON)
+add_library(image-compression-ui STATIC app/mainwindow.cpp app/batchworker.cpp)
+add_dependencies(image-compression-ui rust-bridge)
+target_compile_features(image-compression-ui PUBLIC cxx_std_17)
+target_include_directories(image-compression-ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app"
+    PRIVATE "${bridge_include_dir}")
+target_link_libraries(image-compression-ui PUBLIC Qt6::Widgets
+    PRIVATE "${rust_library}" ${rust_system_libraries})
+
+function(finalize_desktop_executable target)
+    target_link_libraries(${target} PRIVATE image-compression-ui)
+    if(IMAGE_COMPRESSION_STANDALONE)
+        qt_import_plugins(${target} INCLUDE_BY_TYPE platforms Qt6::QWindowsIntegrationPlugin)
+    endif()
+    qt_finalize_target(${target})
+endfunction()
+
 qt_add_executable(image-compression WIN32 MANUAL_FINALIZATION app/main.cpp)
-add_dependencies(image-compression rust-bridge)
-target_compile_features(image-compression PRIVATE cxx_std_17)
-target_include_directories(image-compression PRIVATE "${bridge_include_dir}")
-target_link_libraries(image-compression PRIVATE Qt6::Widgets "${rust_library}" ${rust_system_libraries})
-if(IMAGE_COMPRESSION_STANDALONE)
-    qt_import_plugins(image-compression INCLUDE_BY_TYPE platforms Qt6::QWindowsIntegrationPlugin)
-endif()
-qt_finalize_target(image-compression)
+finalize_desktop_executable(image-compression)
 install(TARGETS image-compression RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
 if(BUILD_TESTING)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
+    qt_add_executable(image-compression-workflow-test MANUAL_FINALIZATION app/tests/workflow_test.cpp)
+    target_link_libraries(image-compression-workflow-test PRIVATE Qt6::Test)
+    target_compile_definitions(image-compression-workflow-test PRIVATE
+        IMAGE_COMPRESSION_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/crates/core/tests/fixtures")
+    finalize_desktop_executable(image-compression-workflow-test)
+
     add_test(NAME qt-rust-smoke COMMAND image-compression --smoke-test)
-    set_tests_properties(qt-rust-smoke PROPERTIES TIMEOUT 15)
+    add_test(NAME qt-workflow COMMAND image-compression-workflow-test)
+    set_tests_properties(qt-rust-smoke qt-workflow PROPERTIES TIMEOUT 30)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        set_tests_properties(qt-rust-smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        set_tests_properties(qt-rust-smoke qt-workflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 endif()

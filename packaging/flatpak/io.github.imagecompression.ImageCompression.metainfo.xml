@@ -3,12 +3,12 @@
   <id>io.github.imagecompression.ImageCompression</id>
   <metadata_license>CC0-1.0</metadata_license>
   <name>Image Compression</name>
-  <summary>Prototype for a local image compression tool</summary>
+  <summary>Convert and compress batches of images to JPEG</summary>
   <developer id="io.github.imagecompression">
     <name>Image Compression contributors</name>
   </developer>
   <description>
-    <p>This technical preview opens a test window to verify the Rust integration and check write access to a Compress folder inside a directory selected through the desktop file chooser.</p>
+    <p>Convert PNG, JPEG, WebP and TIFF images to JPEG with a per-image size target. Add files or drag them into the window, then save the batch in a Compress folder without overwriting existing files.</p>
   </description>
   <launchable type="desktop-id">io.github.imagecompression.ImageCompression.desktop</launchable>
   <url type="homepage">https://github.com/DavideCamino/Image_compression</url>

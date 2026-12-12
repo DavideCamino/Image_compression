@@ -1,4 +1,4 @@
-# Windows x64 single-EXE prototype (phase 1)
+# Windows x64 single-EXE build
 
 This builds a local proof, **not an artifact cleared for redistribution**. The only runtime artifact is `image-compression.exe`. It should need only the Windows components already present in the target OS: no Qt DLLs or plugin directory, VC++ Redistributable install, Rust runtime, codec pack, or external utilities. Do not use `windeployqt` to paper over a missing dependency.
 
@@ -18,7 +18,7 @@ The script verifies the SHA-256 of the official [Qt 6.8.3 `qtbase` source ZIP](h
 
 1. Optionally, in the build shell run `dumpbin /headers C:\w\ic-proof\prototype\image-compression.exe` and `dumpbin /imports C:\w\ic-proof\prototype\image-compression.exe`. Verify machine `8664 (x64)` and review normal and delay-load imports. Windows system DLLs/API sets are expected; Qt (`Qt6*.dll`, `qwindows.dll`), redistributable runtime DLLs (`VCRUNTIME*.dll`, `MSVCP*.dll`), and third-party DLLs are failures. This inspection does not prove that run-time plugin loading works.
 2. Restore a pristine Windows x64 desktop VM on the intended Windows version, with no developer tools, Qt, separately installed VC++ Redistributables, or codec packs. Copy **only** `image-compression.exe` to an otherwise empty folder. Disconnect the VM from the network and launch from Explorer as a standard user, without Qt environment overrides or a developer `PATH`.
-3. Confirm the window opens without missing-DLL or platform-plugin errors and displays **Default target from Rust: 1000000 bytes**. Close it normally. Optionally use **Check destination access…** to select a writable folder and verify that it creates or reuses `Compress` and reports write success. Record the OS build, EXE SHA-256 and results. A developer-machine CTest pass alone does not satisfy the clean-VM exit check.
+3. Confirm the window opens without missing-DLL or platform-plugin errors, with **1 MB** selected. Copy the fixtures from `crates/core/tests/fixtures` separately as test inputs. Try Add and drag-and-drop, remove a selected row, and convert at least one PNG and the animated WebP. Confirm that the warning precedes the destination picker, canceled saves can be retried, and the resulting JPEGs are under `Compress`. Record the OS build, EXE SHA-256 and results. A developer-machine CTest pass alone does not satisfy the clean-VM exit check.
 
 ## Qt terms and release gate
 

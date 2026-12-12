@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Image Compression
-Comment=Image compression tool (Phase 1 prototype)
+Comment=Convert and compress batches of images to JPEG
 Exec=image-compression
 Icon=io.github.imagecompression.ImageCompression
 Terminal=false

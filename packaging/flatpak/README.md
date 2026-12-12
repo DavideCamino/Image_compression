@@ -1,6 +1,6 @@
-# Image Compression Flatpak (Phase 1)
+# Image Compression Flatpak
 
-This is a local Linux **x86-64** packaging proof, not a Flathub submission. The app ID is `io.github.imagecompression.ImageCompression`. The package uses the KDE Qt 6.11 runtime and SDK (`org.kde.Platform//6.11`, `org.kde.Sdk//6.11`). This KDE SDK is based on Freedesktop 25.08, which selects `org.freedesktop.Sdk.Extension.rust-stable//25.08`; only the build uses the SDK and Rust extension. These are branch pins (receiving runtime updates within the branch), not immutable commit pins.
+This builds a local Linux **x86-64** package, not a Flathub submission. The app ID is `io.github.imagecompression.ImageCompression`. The package uses the KDE Qt 6.11 runtime and SDK (`org.kde.Platform//6.11`, `org.kde.Sdk//6.11`). This KDE SDK is based on Freedesktop 25.08, which selects `org.freedesktop.Sdk.Extension.rust-stable//25.08`; only the build uses the SDK and Rust extension. These are branch pins (receiving runtime updates within the branch), not immutable commit pins.
 
 ## Prepare and build
 
@@ -40,9 +40,9 @@ flatpak run --env=QT_QPA_PLATFORM=offscreen "$id" --smoke-test
 flatpak run "$id"
 ```
 
-1. Confirm the prototype window shows `Default target from Rust: 1000000 bytes`.
-2. In your home directory on the **host**, make an empty test directory outside the app's private data, e.g. `mktemp -d "$HOME/image-compression-portal.XXXXXX"`. Click **Check destination access…**, cancel the picker, and confirm the test directory is still empty.
-3. Open the picker again and select that host test directory. Confirm the app reports success and the host directory now contains `Compress/`. Repeat with `Compress/` already present. The prototype creates and removes a unique temporary probe file to test write access.
+1. Confirm the window opens with **1 MB** selected. Click **Add** and select `alpha.png` and `two-frames.webp` from `crates/core/tests/fixtures` on the **host**. This checks that the installed app can read portal-granted inputs.
+2. Make an empty host destination outside the app's private data, e.g. `mktemp -d "$HOME/image-compression-portal.XXXXXX"`. Click **Convert** and verify that the first-frame warning appears before the native destination picker. Cancel the picker and confirm the test directory is still empty.
+3. Click **Save…**, choose the test directory, and check that `Compress/alpha.jpg` and `Compress/two-frames.jpg` exist and open. Choose to clear the saved rows and confirm the files remain. Run a second batch to the same location and check that the new filenames have numbered suffixes and the first results are unchanged.
 
 The manifest forces Qt's `xdgdesktopportal` platform theme so the native directory chooser goes through the FileChooser portal. Directory selection requires FileChooser version 3 or newer on the host. The manifest requests Wayland, fallback X11 and IPC for X11; it does not request host/home files, network, devices or broad D-Bus access. Do not add a filesystem override to make the smoke test pass. If the picker is missing or writing fails, check the desktop's FileChooser/Documents portal and backend (`journalctl --user -u xdg-desktop-portal`); confirm the app was launched as an installed Flatpak without user overrides.
 
@@ -60,4 +60,4 @@ xmllint --noout "$pkg/$id.svg"
 
 ## Release follow-up
 
-This prototype uses the KDE runtime's dynamically linked Qt (rather than distributing a separate static Qt build). Before public release, confirm the applicable Qt licensing route, provide the application and bundled dependency notices, and add the confirmed project license and release information to AppStream. The Phase 1 metadata describes the prototype only.
+The package uses the KDE runtime's dynamically linked Qt (rather than distributing a separate static Qt build). Before public release, confirm the applicable Qt licensing route, provide the application and bundled dependency notices, and add the confirmed project license and release information to AppStream.

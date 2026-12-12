@@ -1,12 +1,12 @@
 # Image Compression
 
-A Rust + Qt desktop app for batch image compression. The [Rust conversion core](crates/core/src/lib.rs) converts individual images, and the [batch core](crates/core/src/batch.rs) stages, retries, and saves results without overwriting existing files. Run `cargo test --locked -p image-compression-core` to exercise both on image fixtures. **The window is still the Phase 1 packaging prototype; it does not convert images yet.** Its **Check destination access…** button tests the native directory chooser and write access to a `Compress` subdirectory. Use an empty test directory; the check leaves the subdirectory in place, but removes its temporary probe file.
+A local Rust + Qt desktop app that converts batches of PNG, JPEG, WebP and TIFF images to JPEG under a per-image size target. It does not modify the source files or overwrite existing outputs.
 
 See [implementation.md](implementation.md) for the full specification and plan.
 
 ## Build and test locally
 
-Use an x86-64 Linux toolchain (GNU) or an x64 MSVC developer environment on Windows. Install Rust 1.88 or newer, CMake 3.24 or newer, Ninja, and Qt 6.8 or newer with Widgets. If CMake cannot find Qt, pass `-DCMAKE_PREFIX_PATH=<Qt install prefix>`; for a shared Qt build on Windows, also put Qt's `bin` directory on `PATH` when running the app or tests.
+Use an x86-64 Linux toolchain (GNU) or an x64 MSVC developer environment on Windows. Install Rust 1.88 or newer, CMake 3.24 or newer, Ninja, and Qt 6.8 or newer with Widgets and Qt Test (`-DBUILD_TESTING=OFF` skips the tests). If CMake cannot find Qt, pass `-DCMAKE_PREFIX_PATH=<Qt install prefix>`; for a shared Qt build on Windows, also put Qt's `bin` directory on `PATH` when running the app or tests.
 
 ```sh
 cargo fmt --all -- --check
@@ -17,11 +17,20 @@ cmake --build build
 ctest --test-dir build --output-on-failure --no-tests=error
 ```
 
-Launch `build/image-compression` on Linux or `build/image-compression.exe` on Windows. A window should show **Default target from Rust: 1000000 bytes**. The CTest smoke test opens the minimal window and checks the Rust bridge; it does not exercise the native chooser.
+Launch `build/image-compression` on Linux or `build/image-compression.exe` on Windows. Cargo builds the Rust library; CMake builds the desktop executable. CTest runs a launch smoke test and exercises the Qt workflow with simulated dialog responses.
 
-## Packaging prototypes
+## Try a batch
+
+1. Click **Add** or drop files into the window. Select unwanted rows and click **Remove selected** to exclude them from the batch.
+2. Choose a target (default: **1 MB**) or enter a custom decimal size, then click **Convert**.
+3. Acknowledge any warnings and choose a destination. JPEGs go into its `Compress` subfolder. If you cancel the picker, use **Save…** to reopen it without reconverting.
+4. After saving, choose whether to clear saved rows. This never deletes files.
+
+For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.webp`, and select an empty destination directory. The animated WebP produces a first-frame warning; both outputs can be saved.
+
+## Packaging
 
 - [Windows x86-64 single executable](packaging/windows/README.md): build with static Qt and MSVC runtime, then test the executable alone on a clean Windows x64 VM. Read the licensing notes before attempting redistribution.
 - [Linux x86-64 Flatpak](packaging/flatpak/README.md): prepare the vendored Cargo build inputs, build in the KDE SDK, then test the installed app’s directory picker and write access through the desktop portal.
 
-**Phase 1 verification:** Native Linux tests passed, and the Phase 1 x86-64 Flatpak built offline in the KDE SDK, installed, and passed its Qt-to-Rust smoke test. The interactive Flatpak directory-picker and write check, and the standalone executable launch on a clean Windows x64 VM, are still pending.
+**Verification:** The Phase 4 desktop workflow passed the automated Qt tests on native Linux. The earlier Phase 1 Flatpak smoke test does not verify the current desktop workflow. The interactive installed-Flatpak portal check and clean Windows x64 VM check remain release-validation steps.

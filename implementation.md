@@ -52,9 +52,13 @@ Release targets: one self-contained Windows x86-64 `.exe` and a Linux x86-64 Fla
 
 `save` streams staged files into a temporary file in the chosen `Compress` directory before committing each unique name with no-replace semantics. Destination setup errors affect all pending rows; individual write errors leave other rows eligible to finish. Both keep failed rows staged for retry. Removing rows drops their temporary files, and `clear_saved()` only removes saved rows from the batch, leaving all originals and published files untouched.
 
+## Phase 4 desktop integration
+
+The Qt window owns the list, size controls and dialogs. A worker thread owns the Rust batch for its entire lifetime and reports progress and row snapshots back to the UI thread. Convert handles pending rows regardless of selection; selecting rows only affects Remove. Save uses the staged JPEGs even if the size control was edited after conversion. Qt workflow tests drive the window with simulated dialog responses; package-specific native chooser checks are documented separately.
+
 ## Phased implementation plan
 
-Phase 1 build commands and package acceptance checklists are linked from [README.md](README.md).
+Build commands and package acceptance checklists are linked from [README.md](README.md).
 
 | Phase | Deliverable | Exit check |
 |---|---|---|
