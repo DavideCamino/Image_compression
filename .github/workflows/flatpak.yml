@@ -47,8 +47,9 @@ jobs:
                 fi
               done
               app=io.github.imagecompression.ImageCompression
+              # This container has a session bus but no host Flatpak portal for rofiles-fuse.
               dbus-run-session -- flatpak-builder --arch=x86_64 --disable-download --force-clean \
-                --state-dir=/out/state --repo=/out/repo \
+                --disable-rofiles-fuse --state-dir=/out/state --repo=/out/repo \
                 /out/build "/workspace/packaging/flatpak/$app.json"
               flatpak build-bundle --arch=x86_64 \
                 --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
