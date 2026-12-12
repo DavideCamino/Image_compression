@@ -38,6 +38,8 @@ jobs:
             --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace,readonly" \
             --mount "type=bind,source=$work,target=/out" \
             --workdir /out "$FLATPAK_BUILDER_IMAGE" bash -euo pipefail -c '
+              # The builder image may not have a machine ID for the session bus.
+              dbus-uuidgen --ensure=/etc/machine-id
               flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
               for ref in org.kde.Platform/x86_64/6.11 org.kde.Sdk/x86_64/6.11 org.freedesktop.Sdk.Extension.rust-stable/x86_64/25.08; do
                 if ! flatpak info "$ref" >/dev/null 2>&1; then
@@ -45,7 +47,7 @@ jobs:
                 fi
               done
               app=io.github.imagecompression.ImageCompression
-              flatpak-builder --arch=x86_64 --disable-download --force-clean \
+              dbus-run-session -- flatpak-builder --arch=x86_64 --disable-download --force-clean \
                 --state-dir=/out/state --repo=/out/repo \
                 /out/build "/workspace/packaging/flatpak/$app.json"
               flatpak build-bundle --arch=x86_64 \
