@@ -14,7 +14,7 @@ trap 'rm -rf -- "$staging"' EXIT
 trap 'exit 1' HUP INT TERM
 
 cp -R -- "$root/CMakeLists.txt" "$root/Cargo.toml" "$root/Cargo.lock" \
-    "$root/app" "$root/cmake" "$root/crates" "$staging/"
+    "$root/app" "$root/cmake" "$root/crates" "$root/xtask" "$staging/"
 (
     cd -- "$staging"
     # Cargo prints a portable source replacement when run beside the vendor directory.

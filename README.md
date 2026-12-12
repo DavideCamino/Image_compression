@@ -6,7 +6,20 @@ See [implementation.md](implementation.md) for the full specification and plan.
 
 ## Build and test locally
 
-Use an x86-64 Linux toolchain (GNU) or an x64 MSVC developer environment on Windows. Install Rust 1.88 or newer, CMake 3.24 or newer, Ninja, and Qt 6.8 or newer with Widgets and Qt Test (`-DBUILD_TESTING=OFF` skips the tests). If CMake cannot find Qt, pass `-DCMAKE_PREFIX_PATH=<Qt install prefix>`; for a shared Qt build on Windows, also put Qt's `bin` directory on `PATH` when running the app or tests.
+Use an x86-64 Linux toolchain (GNU) or a VS 2022 x64 developer prompt on Windows. Install Rust 1.88 or newer, CMake 3.24 or newer, Ninja, and Qt 6.8 or newer with Widgets. If CMake cannot find Qt, set the `CMAKE_PREFIX_PATH` environment variable to the Qt installation prefix.
+
+```sh
+cargo run                         # build and launch the desktop app
+cargo xtask run                    # same, using the explicit workspace task
+cargo xtask build                  # build without launching
+cargo xtask run -- --smoke-test    # launch and exit automatically
+```
+
+The `xtask` uses CMake and Ninja. It writes the executable to `target/xtask/desktop/bin/` by default (or under `CARGO_TARGET_DIR` if set). This is a local development build, not a Flatpak or standalone Windows release. Plain `cargo build` still only builds the Rust workspace.
+
+### Run the tests
+
+The direct CMake build below also needs Qt Test. For a direct shared Qt build on Windows, put Qt's `bin` directory on `PATH` when running the app or tests.
 
 ```sh
 cargo fmt --all -- --check
@@ -17,7 +30,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure --no-tests=error
 ```
 
-Launch `build/image-compression` on Linux or `build/image-compression.exe` on Windows. Cargo builds the Rust library; CMake builds the desktop executable. CTest runs a launch smoke test and exercises the Qt workflow with simulated dialog responses.
+To launch that direct CMake build, use `build/image-compression` on Linux or `build/image-compression.exe` on Windows. CTest runs a launch smoke test and exercises the Qt workflow with simulated dialog responses.
 
 ## Try a batch
 

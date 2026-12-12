@@ -96,6 +96,12 @@ qt_add_executable(image-compression WIN32 MANUAL_FINALIZATION app/main.cpp)
 finalize_desktop_executable(image-compression)
 install(TARGETS image-compression RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
+if(WIN32 AND NOT IMAGE_COMPRESSION_STANDALONE)
+    # The Cargo task can find the shared Qt DLLs without changing the caller's PATH.
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/qt-runtime-dir.txt"
+        CONTENT "$<TARGET_FILE_DIR:Qt6::Core>\n")
+endif()
+
 if(BUILD_TESTING)
     find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
     qt_add_executable(image-compression-workflow-test MANUAL_FINALIZATION app/tests/workflow_test.cpp)
