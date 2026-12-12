@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include "batchworker.h"
+#include "updates.h"
 #include "image-compression-bridge/src/lib.rs.h"
 #include <rust/cxx.h>
 
@@ -200,6 +201,11 @@ MainWindow::~MainWindow()
 {
     thread_.quit();
     thread_.wait();
+}
+
+void MainWindow::startUpdateChecks()
+{
+    new updates::Controller(*this, [this] { return work_ == Work::Idle && !pendingSaves_; });
 }
 
 void MainWindow::buildUi()

@@ -1,0 +1,62 @@
+Run work="$RUNNER_TEMP/image-compression-flatpak"
+Unable to find image 'ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:176cabd582921c60bcfe1362f870017000f2556162b66bf33ddc1071c4693a85' locally
+ghcr.io/flathub-infra/flatpak-github-actions@sha256:176cabd582921c60bcfe1362f870017000f2556162b66bf33ddc1071c4693a85: Pulling from flathub-infra/flatpak-github-actions
+4bd2e8917607: Pulling fs layer
+fdf141f378cc: Pulling fs layer
+954902f31e85: Pulling fs layer
+1397123c7f44: Pulling fs layer
+acfc8f5c752b: Pulling fs layer
+f04a601a9979: Pulling fs layer
+383ccd273983: Pulling fs layer
+1b6c449ea6f0: Pulling fs layer
+8543acc41ecd: Pulling fs layer
+ef9cf27d6535: Pulling fs layer
+82ef843e866f: Pulling fs layer
+f04a601a9979: Waiting
+383ccd273983: Waiting
+1b6c449ea6f0: Waiting
+8543acc41ecd: Waiting
+ef9cf27d6535: Waiting
+82ef843e866f: Waiting
+1397123c7f44: Waiting
+acfc8f5c752b: Waiting
+4bd2e8917607: Verifying Checksum
+4bd2e8917607: Download complete
+1397123c7f44: Download complete
+acfc8f5c752b: Verifying Checksum
+acfc8f5c752b: Download complete
+4bd2e8917607: Pull complete
+f04a601a9979: Verifying Checksum
+f04a601a9979: Download complete
+383ccd273983: Verifying Checksum
+383ccd273983: Download complete
+1b6c449ea6f0: Verifying Checksum
+1b6c449ea6f0: Download complete
+8543acc41ecd: Download complete
+ef9cf27d6535: Verifying Checksum
+ef9cf27d6535: Download complete
+fdf141f378cc: Download complete
+fdf141f378cc: Pull complete
+954902f31e85: Verifying Checksum
+954902f31e85: Download complete
+954902f31e85: Pull complete
+1397123c7f44: Pull complete
+acfc8f5c752b: Pull complete
+f04a601a9979: Pull complete
+383ccd273983: Pull complete
+1b6c449ea6f0: Pull complete
+8543acc41ecd: Pull complete
+ef9cf27d6535: Pull complete
+82ef843e866f: Verifying Checksum
+82ef843e866f: Download complete
+82ef843e866f: Pull complete
+Digest: sha256:176cabd582921c60bcfe1362f870017000f2556162b66bf33ddc1071c4693a85
+Status: Downloaded newer image for ghcr.io/flathub-infra/flatpak-github-actions@sha256:176cabd582921c60bcfe1362f870017000f2556162b66bf33ddc1071c4693a85
+Installing runtime/org.freedesktop.Sdk.Extension.rust-stable/x86_64/25.08
+Initializing build dir
+Committing stage init to cache
+Starting build of io.github.imagecompression.ImageCompression
+Portal call failed: The name org.freedesktop.Flatpak was not provided by any .service files
+Hint: --host only works when the Flatpak is allowed to talk to org.freedesktop.Flatpak
+Error: Failure spawning rofiles-fuse, exit_status: 256
+Error: Process completed with exit code 1.

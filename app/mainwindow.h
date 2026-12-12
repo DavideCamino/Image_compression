@@ -35,6 +35,7 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     explicit MainWindow(Dialogs &dialogs, QWidget *parent = nullptr);
     ~MainWindow() override;
+    void startUpdateChecks();
 
 protected:
     void closeEvent(QCloseEvent *event) override;

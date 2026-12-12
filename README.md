@@ -52,6 +52,12 @@ To launch that direct CMake build, use `build/image-compression` on Linux or `bu
 
 For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.webp`, and select an empty destination directory. The animated WebP produces a first-frame warning; both outputs can be saved.
 
+## Updates
+
+On Windows and Linux, **Settings → Automatically check for updates** controls the background GitHub release check at startup. It is on by default and checks at most once per day after a successful check. **Help → Check for Updates…** works even when automatic checks are off. Image conversion and saving do not need a connection.
+
+On Linux, the notification links to the release downloads; it does not install anything. On Windows, **Install Update** downloads the official release installer if it has a SHA-256 digest, verifies the download, and opens the normal installer after you confirm. Save any prepared JPEGs first. An unsigned installer may still show a Windows security warning.
+
 ## Packaging
 
 - [Windows x86-64 installer](packaging/windows/README.md): stage the app and its DLLs, then compile an Inno Setup installer. Clean-VM and redistribution checks are still required.

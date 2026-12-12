@@ -17,7 +17,7 @@ plugins=$(cygpath -u "$(qtpaths6 --query QT_INSTALL_PLUGINS | tr -d '\r')")
 # Refuse to reuse a stage so stale DLLs cannot sneak into a new package.
 mkdir -- "$stage"
 cp -- "$exe" "$stage/image-compression.exe"
-plugin_files=(platforms/qwindows.dll styles/qmodernwindowsstyle.dll)
+plugin_files=(platforms/qwindows.dll styles/qmodernwindowsstyle.dll tls/qschannelbackend.dll)
 queue=("$stage/image-compression.exe")
 for plugin in "${plugin_files[@]}"; do
     mkdir -p -- "$stage/plugins/${plugin%/*}"

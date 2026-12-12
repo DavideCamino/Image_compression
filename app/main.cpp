@@ -3,19 +3,30 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QTimer>
+#ifdef Q_OS_WIN
+#include <QSslSocket>
+#endif
 
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Image Compression"));
+    app.setOrganizationName(QStringLiteral("ImageCompression"));
+    app.setApplicationVersion(QStringLiteral(IMAGE_COMPRESSION_VERSION));
     app.setDesktopFileName(QStringLiteral("io.github.imagecompression.ImageCompression"));
 
     MainWindow window;
-    window.show();
     if (app.arguments().contains(QStringLiteral("--smoke-test"))) {
         const auto *preset = window.findChild<QComboBox *>(QStringLiteral("sizePreset"));
-        const bool ready = preset && preset->currentData().toULongLong() == 1'000'000;
+        bool ready = preset && preset->currentData().toULongLong() == 1'000'000;
+#ifdef Q_OS_WIN
+        // Also exercise the TLS plugin in the staged installer, without contacting GitHub.
+        ready = ready && QSslSocket::setActiveBackend(QStringLiteral("schannel")) && QSslSocket::supportsSsl();
+#endif
         QTimer::singleShot(0, &app, [&app, ready] { app.exit(ready ? 0 : 1); });
+    } else {
+        window.startUpdateChecks();
     }
+    window.show();
     return app.exec();
 }

@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 3.24)
-project(ImageCompression VERSION 0.1.0 LANGUAGES CXX)
+# Use the same version for update comparisons and the Windows package name.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml")
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml" workspace_version_line
+    REGEX "^version[ \t]*=[ \t]*\"[0-9]+\\.[0-9]+\\.[0-9]+\"$")
+if(NOT workspace_version_line)
+    message(FATAL_ERROR "Could not read the workspace version from Cargo.toml.")
+endif()
+string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" workspace_version "${workspace_version_line}")
+project(ImageCompression VERSION "${workspace_version}" LANGUAGES CXX)
 
 if(CMAKE_CONFIGURATION_TYPES)
     message(FATAL_ERROR "Use a single-config generator, e.g. Ninja or Unix Makefiles.")
@@ -20,7 +28,7 @@ if(WIN32 AND NOT MINGW)
     message(FATAL_ERROR "On Windows, build from the MSYS2 UCRT64 shell with its MinGW toolchain.")
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets Network)
 find_program(CARGO_EXECUTABLE cargo REQUIRED)
 include(GNUInstallDirs)
 include(CTest)
@@ -68,13 +76,16 @@ add_custom_target(rust-bridge
 )
 
 set(CMAKE_AUTOMOC ON)
-add_library(image-compression-ui STATIC app/mainwindow.cpp app/batchworker.cpp)
+add_library(image-compression-ui STATIC app/mainwindow.cpp app/batchworker.cpp app/updates.cpp)
 add_dependencies(image-compression-ui rust-bridge)
 target_compile_features(image-compression-ui PUBLIC cxx_std_17)
 target_include_directories(image-compression-ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app"
     PRIVATE "${bridge_include_dir}")
 target_link_libraries(image-compression-ui PUBLIC Qt6::Widgets
-    PRIVATE "${rust_library}" ${rust_system_libraries})
+    PRIVATE Qt6::Network "${rust_library}" ${rust_system_libraries})
+if(WIN32)
+    target_link_libraries(image-compression-ui PRIVATE shell32)
+endif()
 
 function(finalize_desktop_executable target)
     target_link_libraries(${target} PRIVATE image-compression-ui)
@@ -82,10 +93,12 @@ function(finalize_desktop_executable target)
 endfunction()
 
 qt_add_executable(image-compression WIN32 MANUAL_FINALIZATION app/main.cpp)
+target_compile_definitions(image-compression PRIVATE IMAGE_COMPRESSION_VERSION="${PROJECT_VERSION}")
 finalize_desktop_executable(image-compression)
 install(TARGETS image-compression RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
 if(WIN32)
+    target_link_libraries(image-compression PRIVATE Qt6::Network)
     # The Cargo task can find the shared Qt DLLs without changing the caller's PATH.
     file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/qt-runtime-dir.txt"
         CONTENT "$<TARGET_FILE_DIR:Qt6::Core>\n")
@@ -99,10 +112,15 @@ if(BUILD_TESTING)
         IMAGE_COMPRESSION_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/crates/core/tests/fixtures")
     finalize_desktop_executable(image-compression-workflow-test)
 
+    qt_add_executable(image-compression-updates-test MANUAL_FINALIZATION app/tests/updates_test.cpp)
+    target_link_libraries(image-compression-updates-test PRIVATE Qt6::Test)
+    finalize_desktop_executable(image-compression-updates-test)
+
     add_test(NAME qt-rust-smoke COMMAND image-compression --smoke-test)
     add_test(NAME qt-workflow COMMAND image-compression-workflow-test)
-    set_tests_properties(qt-rust-smoke qt-workflow PROPERTIES TIMEOUT 30)
+    add_test(NAME qt-updates COMMAND image-compression-updates-test)
+    set_tests_properties(qt-rust-smoke qt-workflow qt-updates PROPERTIES TIMEOUT 30)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        set_tests_properties(qt-rust-smoke qt-workflow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        set_tests_properties(qt-rust-smoke qt-workflow qt-updates PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 endif()
