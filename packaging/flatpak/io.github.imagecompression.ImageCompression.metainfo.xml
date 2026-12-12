@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.imagecompression.ImageCompression</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>Image Compression</name>
+  <summary>Prototype for a local image compression tool</summary>
+  <developer id="io.github.imagecompression">
+    <name>Image Compression contributors</name>
+  </developer>
+  <description>
+    <p>This technical preview opens a test window to verify the Rust integration and check write access to a Compress folder inside a directory selected through the desktop file chooser.</p>
+  </description>
+  <launchable type="desktop-id">io.github.imagecompression.ImageCompression.desktop</launchable>
+  <url type="homepage">https://github.com/DavideCamino/Image_compression</url>
+  <content_rating type="oars-1.1"/>
+</component>

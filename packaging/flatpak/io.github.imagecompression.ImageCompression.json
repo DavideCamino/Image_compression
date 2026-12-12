@@ -1,0 +1,43 @@
+{
+  "id": "io.github.imagecompression.ImageCompression",
+  "runtime": "org.kde.Platform",
+  "runtime-version": "6.11",
+  "sdk": "org.kde.Sdk",
+  "sdk-extensions": ["org.freedesktop.Sdk.Extension.rust-stable"],
+  "command": "image-compression",
+  "finish-args": [
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--share=ipc",
+    "--env=QT_QPA_PLATFORMTHEME=xdgdesktopportal"
+  ],
+  "modules": [
+    {
+      "name": "image-compression",
+      "only-arches": ["x86_64"],
+      "buildsystem": "simple",
+      "build-options": {
+        "append-path": "/usr/lib/sdk/rust-stable/bin",
+        "env": {"CARGO_NET_OFFLINE": "true"}
+      },
+      "build-commands": [
+        "cmake -S . -B flatpak-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=\"$FLATPAK_DEST\" -DCMAKE_INSTALL_BINDIR=bin -DBUILD_TESTING=OFF",
+        "cmake --build flatpak-build --parallel \"$FLATPAK_BUILDER_N_JOBS\"",
+        "cmake --install flatpak-build",
+        "install -Dm644 flatpak-data/io.github.imagecompression.ImageCompression.desktop \"$FLATPAK_DEST/share/applications/io.github.imagecompression.ImageCompression.desktop\"",
+        "install -Dm644 flatpak-data/io.github.imagecompression.ImageCompression.metainfo.xml \"$FLATPAK_DEST/share/metainfo/io.github.imagecompression.ImageCompression.metainfo.xml\"",
+        "install -Dm644 flatpak-data/io.github.imagecompression.ImageCompression.svg \"$FLATPAK_DEST/share/icons/hicolor/scalable/apps/io.github.imagecompression.ImageCompression.svg\""
+      ],
+      "run-tests": true,
+      "test-commands": [
+        "QT_QPA_PLATFORM=offscreen \"$FLATPAK_DEST/bin/image-compression\" --smoke-test"
+      ],
+      "sources": [
+        {"type": "dir", "path": ".build-input"},
+        {"type": "file", "path": "io.github.imagecompression.ImageCompression.desktop", "dest": "flatpak-data"},
+        {"type": "file", "path": "io.github.imagecompression.ImageCompression.metainfo.xml", "dest": "flatpak-data"},
+        {"type": "file", "path": "io.github.imagecompression.ImageCompression.svg", "dest": "flatpak-data"}
+      ]
+    }
+  ]
+}

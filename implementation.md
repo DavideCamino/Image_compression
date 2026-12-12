@@ -44,6 +44,8 @@ Release targets: one self-contained Windows x86-64 `.exe` and a Linux x86-64 Fla
 
 ## Phased implementation plan
 
+Phase 1 build commands and package acceptance checklists are linked from [README.md](README.md).
+
 | Phase | Deliverable | Exit check |
 |---|---|---|
 | 1. Toolchain and packaging proof | Create Cargo/CMake skeleton and minimal Qt window calling Rust. Pin compatible dependencies; document Qt licensing route and release build inputs. Prototype both package formats early. | Window opens and calls Rust in a clean Windows x86-64 VM using just the `.exe`; Flatpak launches and can pick a directory and create a child on Linux x86-64. |
