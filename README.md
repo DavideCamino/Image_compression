@@ -34,3 +34,13 @@ For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.web
 - [Linux x86-64 Flatpak](packaging/flatpak/README.md): prepare the vendored Cargo build inputs, build in the KDE SDK, then test the installed app’s directory picker and write access through the desktop portal.
 
 **Verification:** The Phase 4 desktop workflow passed the automated Qt tests on native Linux. The earlier Phase 1 Flatpak smoke test does not verify the current desktop workflow. The interactive installed-Flatpak portal check and clean Windows x64 VM check remain release-validation steps.
+
+## GitHub Actions
+
+| Workflow | Trigger | Result |
+|---|---|---|
+| [Test](.github/workflows/test.yml) | Every push | Rust formatting, Clippy, Rust tests, and CMake/CTest on Linux x86-64 and Windows x64. |
+| [Build Linux Flatpak](.github/workflows/flatpak.yml) | Published GitHub release | Builds and smoke-tests `ImageCompression-x86_64.flatpak` for the release commit. |
+| [Build Windows EXE](.github/workflows/windows-exe.yml) | Published GitHub release | Builds static Qt, runs CTest, and produces a single `image-compression.exe` for the release commit. |
+
+Both release workflows build regardless of upload settings. After the redistribution requirements in the packaging guides are satisfied, set the repository Actions variable `RELEASE_BINARY_UPLOAD_APPROVED` to `true` under **Settings → Secrets and variables → Actions → Variables** to retain downloadable binaries. The binaries appear under **Artifacts** on the corresponding workflow runs; they are not attached to the GitHub release or published to Flathub.

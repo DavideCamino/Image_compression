@@ -1,0 +1,66 @@
+name: Build Linux Flatpak
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+env:
+  RUSTUP_TOOLCHAIN: '1.88.0'
+  # Flathub's KDE 6.11 builder, pinned by digest.
+  FLATPAK_BUILDER_IMAGE: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.11@sha256:176cabd582921c60bcfe1362f870017000f2556162b66bf33ddc1071c4693a85
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Vendor locked Rust dependencies
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          ./packaging/flatpak/prepare-sources.sh
+
+      - name: Build, test and export the x86-64 Flatpak
+        # Flatpak's nested bubblewrap sandbox needs namespace privileges in Docker.
+        # Only the release checkout (read-only) and the dedicated work directory are mounted.
+        run: |
+          work="$RUNNER_TEMP/image-compression-flatpak"
+          mkdir -p "$work"
+          docker run --rm --privileged --platform linux/amd64 \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspace,readonly" \
+            --mount "type=bind,source=$work,target=/out" \
+            --workdir /out "$FLATPAK_BUILDER_IMAGE" bash -euo pipefail -c '
+              flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+              for ref in org.kde.Platform/x86_64/6.11 org.kde.Sdk/x86_64/6.11 org.freedesktop.Sdk.Extension.rust-stable/x86_64/25.08; do
+                if ! flatpak info "$ref" >/dev/null 2>&1; then
+                  flatpak install --noninteractive flathub "$ref"
+                fi
+              done
+              app=io.github.imagecompression.ImageCompression
+              flatpak-builder --arch=x86_64 --disable-download --force-clean \
+                --state-dir=/out/state --repo=/out/repo \
+                /out/build "/workspace/packaging/flatpak/$app.json"
+              flatpak build-bundle --arch=x86_64 \
+                --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+                /out/repo /out/ImageCompression-x86_64.flatpak "$app"
+            '
+          sha256sum "$work/ImageCompression-x86_64.flatpak"
+
+      - name: Upload Flatpak build artifact
+        if: vars.RELEASE_BINARY_UPLOAD_APPROVED == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ImageCompression-linux-x86_64
+          path: ${{ runner.temp }}/image-compression-flatpak/ImageCompression-x86_64.flatpak
+          if-no-files-found: error
+
+      - name: Report upload gate
+        if: vars.RELEASE_BINARY_UPLOAD_APPROVED != 'true'
+        run: echo 'Built and tested the Flatpak. Upload is disabled pending redistribution approval.'

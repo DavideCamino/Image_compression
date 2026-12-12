@@ -1,0 +1,59 @@
+name: Build Windows EXE
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+env:
+  RUSTUP_TOOLCHAIN: '1.88.0'
+  CMAKE_BUILD_PARALLEL_LEVEL: '3'
+
+jobs:
+  windows-exe:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Install Rust and CMake
+        shell: pwsh
+        run: |
+          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
+          if ($LASTEXITCODE -ne 0) { throw 'Rust installation failed.' }
+          python -m pip install --disable-pip-version-check cmake==3.31.6
+          if ($LASTEXITCODE -ne 0) { throw 'CMake installation failed.' }
+
+      - name: Build and test the statically linked x64 app
+        shell: pwsh
+        run: |
+          $cmakeBin = python -c 'import cmake; print(cmake.CMAKE_BIN_DIR)'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not locate CMake.' }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -version '[17.0,18.0)' `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $vs) { throw 'VS 2022 x64 tools not found.' }
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          $env:Path = "$cmakeBin;$env:Path"
+          $work = Join-Path $env:RUNNER_TEMP 'ic'
+          ./packaging/windows/Build-Prototype.ps1 -WorkDir $work -AcceptQtOpenSourceTerms
+          Get-FileHash (Join-Path $work 'prototype/image-compression.exe') -Algorithm SHA256
+
+      - name: Upload single-EXE build artifact
+        if: vars.RELEASE_BINARY_UPLOAD_APPROVED == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ImageCompression-windows-x86_64
+          path: ${{ runner.temp }}/ic/prototype/image-compression.exe
+          if-no-files-found: error
+
+      - name: Report upload gate
+        if: vars.RELEASE_BINARY_UPLOAD_APPROVED != 'true'
+        shell: pwsh
+        run: Write-Host 'Built and tested the EXE. Upload is disabled pending redistribution approval.'
