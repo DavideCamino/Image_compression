@@ -6,37 +6,19 @@ permissions:
   contents: read
 
 env:
-  RUSTUP_TOOLCHAIN: '1.88.0'
   CARGO_TERM_COLOR: always
 
 jobs:
-  test:
-    name: Test (${{ matrix.platform }})
-    runs-on: ${{ matrix.runner }}
+  linux:
+    name: Test (Linux x86-64)
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: Linux x86-64
-            runner: ubuntu-24.04
-            qt-host: linux
-            qt-arch: linux_gcc_64
-          - platform: Windows x64
-            runner: windows-2022
-            qt-host: windows
-            qt-arch: win64_msvc2022_64
+    env:
+      RUSTUP_TOOLCHAIN: '1.88.0'
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-
-      - name: Set up MSVC x64
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
-        with:
-          arch: x64
-          vsversion: '2022'
 
       - name: Install Rust
         shell: bash
@@ -46,9 +28,9 @@ jobs:
         uses: jurplel/install-qt-action@d325aaf2a8baeeda41ad0b5d39f84a6af9bcf005 # v4.3.0
         with:
           version: '6.8.3'
-          host: ${{ matrix.qt-host }}
+          host: linux
           target: desktop
-          arch: ${{ matrix.qt-arch }}
+          arch: linux_gcc_64
 
       - name: Check formatting, lint and run Rust tests
         run: |
@@ -70,3 +52,44 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: CMAKE_PREFIX_PATH="$QT_ROOT_DIR" cargo xtask run -- --smoke-test
+
+  windows:
+    name: Test (Windows x64, MSYS2 UCRT64)
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Install UCRT64 build tools
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          path-type: strict
+          update: true
+          cache: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-rust
+
+      - name: Check formatting, lint and run Rust tests
+        run: |
+          rustc -vV
+          cargo fmt --all -- --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace
+
+      - name: Build once and run Qt workflow and launch tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON "-DCMAKE_PREFIX_PATH=$(cygpath -m "$MINGW_PREFIX")"
+          cmake --build build --parallel 3
+          ctest --test-dir build --output-on-failure --no-tests=error

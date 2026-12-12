@@ -63,7 +63,7 @@ For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.web
 
 | Workflow | Trigger | Result |
 |---|---|---|
-| [Test](.github/workflows/test.yml) | Every push | Rust formatting, Clippy, Rust tests, and CMake/CTest on Linux x86-64 and Windows x64. |
+| [Test](.github/workflows/test.yml) | Every push | Rust formatting, Clippy, Rust tests, and CMake/CTest on Linux x86-64 and Windows x64 (MSYS2 UCRT64). Windows builds the desktop app once and uses CTest to smoke-test it. |
 | [Build Linux Flatpak](.github/workflows/flatpak.yml) | Published GitHub release | Builds and smoke-tests `ImageCompression-x86_64.flatpak` for the release commit. |
 | [Build Windows EXE](.github/workflows/windows-exe.yml) | Published GitHub release | Builds static Qt, runs CTest, and produces a single `image-compression.exe` for the release commit. |
 
