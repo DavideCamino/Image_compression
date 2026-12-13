@@ -275,7 +275,7 @@ dependencies = [
 
 [[package]]
 name = "image-compression-bridge"
-version = "1.0.1"
+version = "1.5.0"
 dependencies = [
  "cxx",
  "cxx-build",
@@ -284,7 +284,7 @@ dependencies = [
 
 [[package]]
 name = "image-compression-core"
-version = "1.0.1"
+version = "1.5.0"
 dependencies = [
  "image",
  "image-webp",
@@ -624,7 +624,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "1.0.1"
+version = "1.5.0"
 
 [[package]]
 name = "zerocopy"

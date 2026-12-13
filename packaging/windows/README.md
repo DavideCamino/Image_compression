@@ -22,7 +22,7 @@ Install [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer on the buil
 
 ```powershell
 $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
-$version = '1.0.0'
+$version = '1.5.0'
 $stage = (Resolve-Path .\build\installer-stage).Path
 $output = (New-Item -ItemType Directory -Force .\build\installer-output).FullName
 & $iscc "/DStageDir=$stage" "/DAppVersion=$version" "/O$output" .\packaging\windows\ImageCompression.iss
