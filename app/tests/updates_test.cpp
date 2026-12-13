@@ -1,10 +1,13 @@
+#include "mainwindow.h"
 #include "updates.h"
 
 #include <QAction>
 #include <QDateTime>
-#include <QMainWindow>
+#include <QMenu>
+#include <QMessageBox>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QtTest>
 
 namespace {
@@ -64,8 +67,8 @@ private slots:
         // No live network calls, even when toggling automatic checks back on.
         QSettings().setValue("updates/lastSuccessfulCheck", QDateTime::currentDateTimeUtc());
         {
-            QMainWindow window;
-            new updates::Controller(window, [] { return true; });
+            MainWindow window;
+            window.startUpdateChecks();
             auto *automatic = window.findChild<QAction *>(QStringLiteral("automaticUpdates"));
             QVERIFY(automatic);
             QVERIFY(automatic->isChecked());
@@ -73,16 +76,37 @@ private slots:
             QVERIFY(!automatic->isChecked());
         }
         {
-            QMainWindow window;
-            new updates::Controller(window, [] { return true; });
+            MainWindow window;
+            window.startUpdateChecks();
             auto *automatic = window.findChild<QAction *>(QStringLiteral("automaticUpdates"));
             auto *manual = window.findChild<QAction *>(QStringLiteral("checkForUpdates"));
             QVERIFY(automatic && manual);
+            auto *settings = window.findChild<QMenu *>(QStringLiteral("settingsMenu"));
+            QVERIFY(settings && settings->actions().contains(automatic) && settings->actions().contains(manual));
             QVERIFY(!automatic->isChecked());
             QVERIFY(manual->isEnabled());
             automatic->trigger();
             QVERIFY(QSettings().value("updates/automatic").toBool());
         }
+    }
+
+    void aboutShowsDeveloperVersionAndLicenseStatus()
+    {
+        QCoreApplication::setApplicationVersion(QStringLiteral("9.8.7"));
+        MainWindow window;
+        auto *about = window.findChild<QAction *>(QStringLiteral("aboutAction"));
+        QVERIFY(about);
+        QString displayed;
+        QTimer::singleShot(0, &window, [&] {
+            if (auto *popup = window.findChild<QMessageBox *>()) {
+                displayed = popup->text();
+                popup->accept();
+            }
+        });
+        about->trigger();
+        QVERIFY(displayed.contains(QStringLiteral("9.8.7")));
+        QVERIFY(displayed.contains(QStringLiteral("Davide Camino")));
+        QVERIFY(displayed.contains(QStringLiteral("Application license: Not specified")));
     }
 };
 

@@ -9,7 +9,6 @@
 #include <QJsonObject>
 #include <QMainWindow>
 #include <QMenu>
-#include <QMenuBar>
 #include <QMessageBox>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -84,11 +83,11 @@ std::optional<Release> parseRelease(const QByteArray &json)
     return release;
 }
 
-Controller::Controller(QMainWindow &window, std::function<bool()> canInstall)
+Controller::Controller(QMainWindow &window, QMenu &settings, std::function<bool()> canInstall)
     : QObject(&window), window_(window), canInstall_(std::move(canInstall)),
       network_(new QNetworkAccessManager(this)),
-      automatic_(window.menuBar()->addMenu(tr("&Settings"))->addAction(tr("Automatically check for updates"))),
-      check_(window.menuBar()->addMenu(tr("&Help"))->addAction(tr("Check for &Updates…")))
+      automatic_(settings.addAction(tr("Automatically check for updates"))),
+      check_(settings.addAction(tr("Check for &Updates…")))
 {
     automatic_->setObjectName(QStringLiteral("automaticUpdates"));
     check_->setObjectName(QStringLiteral("checkForUpdates"));

@@ -13,6 +13,7 @@ class QComboBox;
 class QImage;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QProgressBar;
 class QPushButton;
 class QTableWidget;
@@ -61,6 +62,7 @@ private:
     void showPreview(quint64 id, const QImage &image, const QString &error);
 
     Dialogs &dialogs_;
+    QMenu *settingsMenu_ = nullptr;
     QThread thread_;
     BatchWorker *worker_;
     Work work_ = Work::Idle;

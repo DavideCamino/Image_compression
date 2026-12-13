@@ -5,8 +5,10 @@
 #include "image-compression-bridge/src/lib.rs.h"
 #include <rust/cxx.h>
 
+#include <QAction>
 #include <QCloseEvent>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDragEnterEvent>
@@ -16,6 +18,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPlainTextEdit>
@@ -205,7 +208,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::startUpdateChecks()
 {
-    new updates::Controller(*this, [this] { return work_ == Work::Idle && !pendingSaves_; });
+    new updates::Controller(*this, *settingsMenu_, [this] { return work_ == Work::Idle && !pendingSaves_; });
 }
 
 void MainWindow::buildUi()
@@ -213,6 +216,16 @@ void MainWindow::buildUi()
     setWindowTitle(tr("Image Compression"));
     resize(760, 460);
     setAcceptDrops(true);
+
+    settingsMenu_ = menuBar()->addMenu(tr("&Settings"));
+    settingsMenu_->setObjectName(QStringLiteral("settingsMenu"));
+    auto *about = menuBar()->addAction(tr("&About"));
+    about->setObjectName(QStringLiteral("aboutAction"));
+    connect(about, &QAction::triggered, this, [this] {
+        QMessageBox::information(this, tr("About Image Compression"),
+            tr("Image Compression\nVersion: %1\nDeveloper: %2\nApplication license: Not specified")
+                .arg(QCoreApplication::applicationVersion(), QStringLiteral("Davide Camino")));
+    });
 
     auto *panel = new QWidget(this);
     auto *layout = new QVBoxLayout(panel);

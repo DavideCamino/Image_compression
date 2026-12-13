@@ -9,6 +9,7 @@
 
 class QAction;
 class QMainWindow;
+class QMenu;
 class QNetworkAccessManager;
 
 namespace updates {
@@ -25,7 +26,7 @@ std::optional<Release> parseRelease(const QByteArray &json);
 
 class Controller final : public QObject {
 public:
-    Controller(QMainWindow &window, std::function<bool()> canInstall);
+    Controller(QMainWindow &window, QMenu &settings, std::function<bool()> canInstall);
 
 private:
     void check(bool manual);
