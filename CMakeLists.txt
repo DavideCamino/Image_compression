@@ -96,6 +96,7 @@ qt_add_executable(image-compression WIN32 MANUAL_FINALIZATION app/main.cpp)
 target_compile_definitions(image-compression PRIVATE IMAGE_COMPRESSION_VERSION="${PROJECT_VERSION}")
 finalize_desktop_executable(image-compression)
 install(TARGETS image-compression RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME}")
 
 if(WIN32)
     target_link_libraries(image-compression PRIVATE Qt6::Network)

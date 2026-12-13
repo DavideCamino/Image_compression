@@ -13,7 +13,7 @@ staging=$(mktemp -d "$package_dir/.build-input.XXXXXX")
 trap 'rm -rf -- "$staging"' EXIT
 trap 'exit 1' HUP INT TERM
 
-cp -R -- "$root/CMakeLists.txt" "$root/Cargo.toml" "$root/Cargo.lock" \
+cp -R -- "$root/CMakeLists.txt" "$root/Cargo.toml" "$root/Cargo.lock" "$root/LICENSE" \
     "$root/app" "$root/cmake" "$root/crates" "$root/xtask" "$staging/"
 (
     cd -- "$staging"

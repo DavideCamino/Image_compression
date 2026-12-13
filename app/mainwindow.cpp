@@ -223,7 +223,7 @@ void MainWindow::buildUi()
     about->setObjectName(QStringLiteral("aboutAction"));
     connect(about, &QAction::triggered, this, [this] {
         QMessageBox::information(this, tr("About Image Compression"),
-            tr("Image Compression\nVersion: %1\nDeveloper: %2\nApplication license: Not specified")
+            tr("Image Compression\nVersion: %1\nDeveloper: %2\nLicense: GPLv3")
                 .arg(QCoreApplication::applicationVersion(), QStringLiteral("Davide Camino")));
     });
 

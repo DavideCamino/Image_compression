@@ -58,6 +58,10 @@ On Windows and Linux, **Settings → Automatically check for updates** controls 
 
 On Linux, the notification links to the release downloads; it does not install anything. On Windows, **Install Update** downloads the official release installer if it has a SHA-256 digest, verifies the download, and opens the normal installer after you confirm. Save any prepared JPEGs first. An unsigned installer may still show a Windows security warning.
 
+## License
+
+Image Compression is licensed under the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`). Bundled third-party components have their own licenses.
+
 ## Packaging
 
 - [Windows x86-64 installer](packaging/windows/README.md): stage the app and its DLLs, then compile an Inno Setup installer. Clean-VM and redistribution checks are still required.

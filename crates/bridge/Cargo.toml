@@ -3,6 +3,7 @@ name = "image-compression-bridge"
 edition.workspace = true
 rust-version.workspace = true
 version.workspace = true
+license.workspace = true
 
 [lib]
 crate-type = ["staticlib"]

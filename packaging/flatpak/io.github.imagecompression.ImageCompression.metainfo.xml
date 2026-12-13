@@ -2,6 +2,7 @@
 <component type="desktop-application">
   <id>io.github.imagecompression.ImageCompression</id>
   <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
   <name>Image Compression</name>
   <summary>Convert and compress batches of images to JPEG</summary>
   <developer id="io.github.imagecompression">

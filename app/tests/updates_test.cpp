@@ -106,7 +106,7 @@ private slots:
         about->trigger();
         QVERIFY(displayed.contains(QStringLiteral("9.8.7")));
         QVERIFY(displayed.contains(QStringLiteral("Davide Camino")));
-        QVERIFY(displayed.contains(QStringLiteral("Application license: Not specified")));
+        QVERIFY(displayed.contains(QStringLiteral("License: GPLv3")));
     }
 };
 

@@ -8,6 +8,7 @@ if [[ ${MSYSTEM:-} != UCRT64 || ${MINGW_PREFIX:-} != /ucrt64 || $# != 2 ]]; then
     exit 2
 fi
 
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 exe=$(cygpath -u "$1")
 stage=$(cygpath -u "$2")
 system32=$(cygpath -u "${SYSTEMROOT:?SYSTEMROOT is required}")/System32
@@ -17,6 +18,7 @@ plugins=$(cygpath -u "$(qtpaths6 --query QT_INSTALL_PLUGINS | tr -d '\r')")
 # Refuse to reuse a stage so stale DLLs cannot sneak into a new package.
 mkdir -- "$stage"
 cp -- "$exe" "$stage/image-compression.exe"
+cp -- "$repo_root/LICENSE" "$stage/LICENSE.txt"
 plugin_files=(platforms/qwindows.dll styles/qmodernwindowsstyle.dll tls/qschannelbackend.dll)
 queue=("$stage/image-compression.exe")
 for plugin in "${plugin_files[@]}"; do
