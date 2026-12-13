@@ -1,4 +1,4 @@
-# Windows x64 installer
+# Windows x64 installer and portable ZIP
 
 The Inno Setup installer runs per user without administrator access and bundles the required Qt and MinGW DLLs and Qt plugins. It adds a Start menu shortcut, an optional desktop shortcut, and an uninstaller. End users do not install MSYS2, Qt, Rust or compiler tools.
 
@@ -38,4 +38,4 @@ The result is `build/installer-output/ImageCompression-Setup-<version>-x64.exe`.
 3. Uninstall through Windows Settings. Check that the app and shortcuts are removed and that original images and saved JPEGs remain untouched. If shipping a ZIP, also extract and launch it separately without running the installer.
 4. Review the licensing of the staged Qt, runtime DLLs and Rust crates, including transitive dependencies. Before redistribution, document the approved license route and include the required notices, license texts and corresponding source or source information, as applicable, under `licenses/` in the stage. Dynamic linking alone does not clear an artifact for redistribution. Do not upload a local proof build as a release.
 
-The [Build Windows Installer workflow](../../.github/workflows/windows-installer.yml) can be started manually to compile on GitHub without installing tools locally. It uses the Cargo workspace version for the filename and includes `packaging/windows/licenses/` in the bundle if present. With `RELEASE_BINARY_UPLOAD_APPROVED=true` the setup EXE is downloadable from the run; on published-release runs it is also attached directly to the release. Clean-VM testing is still required; an Actions smoke test alone is not release validation.
+The [Build Windows Installer workflow](../../.github/workflows/windows-installer.yml) produces both the setup EXE and `ImageCompression-Portable-<version>-x64.zip` from the same staged files, including `packaging/windows/licenses/` if present. Extract the entire ZIP and run `image-compression.exe`; no installation is needed. CI smoke-tests the extracted app with the build tools off `PATH`. Both files are downloadable from successful runs and are attached automatically to published releases. Clean-VM testing is still required; an Actions smoke test alone is not release validation.

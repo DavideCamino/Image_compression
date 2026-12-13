@@ -45,20 +45,7 @@ jobs:
             cp -R -- packaging/windows/licenses build/installer-stage/licenses
           fi
 
-      - name: Smoke-test the staged app without the build toolchain
-        shell: pwsh
-        run: |
-          $exe = (Resolve-Path .\build\installer-stage\image-compression.exe).Path
-          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-          Get-ChildItem Env:QT* | Remove-Item
-          $app = Start-Process $exe -ArgumentList '--smoke-test' -WorkingDirectory $env:RUNNER_TEMP -PassThru
-          if (-not $app.WaitForExit(20000)) {
-            $app.Kill()
-            throw 'The staged application did not exit after the smoke test.'
-          }
-          if ($app.ExitCode -ne 0) { throw "App smoke test exited with $($app.ExitCode)." }
-
-      - name: Install Inno Setup and compile the installer
+      - name: Compile the installer and create the portable ZIP
         shell: pwsh
         run: |
           choco install innosetup --version=6.7.1 --yes --no-progress
@@ -72,23 +59,38 @@ jobs:
           $out = (New-Item -ItemType Directory .\build\installer-output).FullName
           & $iscc "/DStageDir=$stage" "/DAppVersion=$version" "/O$out" .\packaging\windows\ImageCompression.iss
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
-          Get-FileHash (Join-Path $out "ImageCompression-Setup-$version-x64.exe") -Algorithm SHA256
+          $zip = Join-Path $out "ImageCompression-Portable-$version-x64.zip"
+          [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip)
+          Get-FileHash -Path (Join-Path $out "ImageCompression-Setup-$version-x64.exe"), $zip -Algorithm SHA256
 
-      - name: Upload installer build artifact
-        if: vars.RELEASE_BINARY_UPLOAD_APPROVED == 'true'
+      - name: Smoke-test the extracted portable app without the build toolchain
+        shell: pwsh
+        run: |
+          $zips = @(Get-ChildItem .\build\installer-output\ImageCompression-Portable-*-x64.zip)
+          if ($zips.Count -ne 1) { throw 'Expected exactly one portable ZIP.' }
+          $extract = Join-Path $env:RUNNER_TEMP 'image-compression-portable-test'
+          Expand-Archive -LiteralPath $zips[0].FullName -DestinationPath $extract
+          $exe = Join-Path $extract 'image-compression.exe'
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Get-ChildItem Env:QT* | Remove-Item
+          $app = Start-Process $exe -ArgumentList '--smoke-test' -WorkingDirectory $env:RUNNER_TEMP -PassThru
+          if (-not $app.WaitForExit(20000)) {
+            $app.Kill()
+            throw 'The portable application did not exit after the smoke test.'
+          }
+          if ($app.ExitCode -ne 0) { throw "Portable app smoke test exited with $($app.ExitCode)." }
+
+      - name: Upload Windows build artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ImageCompression-windows-x86_64
-          path: build/installer-output/ImageCompression-Setup-*-x64.exe
+          path: |
+            build/installer-output/ImageCompression-Setup-*-x64.exe
+            build/installer-output/ImageCompression-Portable-*-x64.zip
           if-no-files-found: error
 
-      - name: Report upload gate
-        if: vars.RELEASE_BINARY_UPLOAD_APPROVED != 'true'
-        shell: pwsh
-        run: Write-Host 'Built the installer. Upload is disabled pending redistribution approval.'
-
   publish:
-    if: github.event_name == 'release' && vars.RELEASE_BINARY_UPLOAD_APPROVED == 'true'
+    if: github.event_name == 'release'
     needs: installer
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -98,12 +100,13 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ImageCompression-windows-x86_64
-      - name: Attach installer to the published release
+      - name: Attach installer and portable ZIP to the published release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           shopt -s nullglob
           installers=(ImageCompression-Setup-*-x64.exe)
-          [[ ${#installers[@]} -eq 1 ]] || { echo 'Expected exactly one installer.' >&2; exit 1; }
-          gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "${installers[0]}"
+          portable=(ImageCompression-Portable-*-x64.zip)
+          [[ ${#installers[@]} -eq 1 && ${#portable[@]} -eq 1 ]] || { echo 'Expected exactly one installer and one portable ZIP.' >&2; exit 1; }
+          gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "${installers[0]}" "${portable[0]}"

@@ -71,8 +71,8 @@ On Linux, the notification links to the release downloads; it does not install a
 |---|---|---|
 | [Test](.github/workflows/test.yml) | Push, manual, published release | Runs Rust and Qt checks on Linux x86-64 and Windows x64. Does not produce a release binary. |
 | [Build Linux Flatpak](.github/workflows/flatpak.yml) | Manual, published release | Builds and smoke-tests `ImageCompression-x86_64.flatpak`. |
-| [Build Windows Installer](.github/workflows/windows-installer.yml) | Manual, published release | Builds and tests the app, stages its DLLs, and compiles `ImageCompression-Setup-<version>-x64.exe` with Inno Setup. |
+| [Build Windows Installer](.github/workflows/windows-installer.yml) | Manual, published release | Builds the Inno Setup installer and smoke-tests `ImageCompression-Portable-<version>-x64.zip`, which bundles the app, DLLs and plugins. |
 
 To trigger a workflow manually, open **Actions**, select the workflow, and click **Run workflow**. The workflow must exist on the default branch. Manual runs never modify a release. Published-release runs build the tagged commit.
 
-Both packaging workflows build regardless of upload settings. After satisfying the redistribution requirements, set the repository Actions variable `RELEASE_BINARY_UPLOAD_APPROVED` to `true` under **Settings → Secrets and variables → Actions → Variables**. With approval, both manual and release-triggered builds retain Actions artifacts; release-triggered builds also attach the binaries to the release’s **Assets**. The Flatpak is not published to Flathub.
+Successful manual and release-triggered packaging builds retain downloadable Actions artifacts. Release-triggered builds also attach the binaries to the release’s **Assets** automatically. Complete the redistribution checks before publishing a release. The Flatpak is not published to Flathub.

@@ -58,19 +58,14 @@ jobs:
           sha256sum "$work/ImageCompression-x86_64.flatpak"
 
       - name: Upload Flatpak build artifact
-        if: vars.RELEASE_BINARY_UPLOAD_APPROVED == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ImageCompression-linux-x86_64
           path: ${{ runner.temp }}/image-compression-flatpak/ImageCompression-x86_64.flatpak
           if-no-files-found: error
 
-      - name: Report upload gate
-        if: vars.RELEASE_BINARY_UPLOAD_APPROVED != 'true'
-        run: echo 'Built and tested the Flatpak. Upload is disabled pending redistribution approval.'
-
   publish:
-    if: github.event_name == 'release' && vars.RELEASE_BINARY_UPLOAD_APPROVED == 'true'
+    if: github.event_name == 'release'
     needs: flatpak
     runs-on: ubuntu-24.04
     timeout-minutes: 10
