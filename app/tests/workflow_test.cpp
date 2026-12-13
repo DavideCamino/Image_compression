@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "mainwindow.h"
 
 #include <QComboBox>
@@ -97,6 +98,7 @@ private slots:
     void cancelledDestinationCanRetryWithoutSource();
     void clearingMixedBatchKeepsFailedRows();
     void cleanBatchSkipsWarnings();
+    void italianWorkflowShowsTranslatedNotices();
     void localDropAndCustomTarget();
     void destinationFailureIsReportedSeparately();
     void removeMultipleSelectedRows();
@@ -253,6 +255,30 @@ void WorkflowTest::cleanBatchSkipsWarnings()
     QCOMPARE(dialogs.clearCounts, QList<int>{1});
     QCOMPARE(fileTable->rowCount(), 1); // The fake declined the clear prompt.
     QVERIFY(readBytes(destination.filePath("Compress/alpha.jpg")).startsWith("\xff\xd8"));
+}
+
+void WorkflowTest::italianWorkflowShowsTranslatedNotices()
+{
+    const auto translator = localization::load(QStringLiteral("it"));
+    QVERIFY(translator && QCoreApplication::installTranslator(translator.get()));
+    FakeDialogs italianDialogs;
+    MainWindow translated(italianDialogs);
+    translated.show();
+    auto *add = translated.findChild<QPushButton *>(QStringLiteral("addButton"));
+    auto *convert = translated.findChild<QPushButton *>(QStringLiteral("convertButton"));
+    auto *table = translated.findChild<QTableWidget *>(QStringLiteral("fileTable"));
+    auto *preview = translated.findChild<QLabel *>(QStringLiteral("imagePreview"));
+    QVERIFY(add && convert && table && preview);
+    QCOMPARE(add->text(), QStringLiteral("&Aggiungi…"));
+    QCOMPARE(preview->accessibleName(), QStringLiteral("Anteprima dell’immagine originale"));
+    italianDialogs.inputs = {fixture("two-frames.webp")};
+    add->click();
+    QTRY_VERIFY(convert->isEnabled());
+    QCOMPARE(table->item(0, 1)->text(), QStringLiteral("In coda"));
+    convert->click();
+    QTRY_COMPARE(italianDialogs.calls, (QStringList{"add", "warnings", "destination"}));
+    QCOMPARE(table->item(0, 1)->text(), QStringLiteral("Pronto (con avviso)"));
+    QVERIFY(italianDialogs.warnings.join(u'\n').contains(QStringLiteral("primo fotogramma")));
 }
 
 void WorkflowTest::localDropAndCustomTarget()

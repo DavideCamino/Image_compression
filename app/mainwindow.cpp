@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include "batchworker.h"
+#include "localization.h"
 #include "updates.h"
 #include "image-compression-bridge/src/lib.rs.h"
 #include <rust/cxx.h>
@@ -219,6 +220,7 @@ void MainWindow::buildUi()
 
     settingsMenu_ = menuBar()->addMenu(tr("&Settings"));
     settingsMenu_->setObjectName(QStringLiteral("settingsMenu"));
+    localization::addLanguageMenu(*settingsMenu_);
     auto *about = menuBar()->addAction(tr("&About"));
     about->setObjectName(QStringLiteral("aboutAction"));
     connect(about, &QAction::triggered, this, [this] {

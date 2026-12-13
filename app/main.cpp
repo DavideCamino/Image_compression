@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "mainwindow.h"
 
 #include <QApplication>
@@ -14,6 +15,10 @@ int main(int argc, char **argv)
     app.setOrganizationName(QStringLiteral("ImageCompression"));
     app.setApplicationVersion(QStringLiteral(IMAGE_COMPRESSION_VERSION));
     app.setDesktopFileName(QStringLiteral("io.github.imagecompression.ImageCompression"));
+
+    const auto translator = localization::load(localization::preferredLanguage());
+    if (translator)
+        app.installTranslator(translator.get());
 
     MainWindow window;
     if (app.arguments().contains(QStringLiteral("--smoke-test"))) {

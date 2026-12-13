@@ -44,6 +44,28 @@ RowStatus rowStatus(core::DesktopState state)
     }
     Q_UNREACHABLE();
 }
+
+QString withDetails(const QString &message, const QString &detail)
+{
+    return detail.isEmpty() ? message : QObject::tr("%1 Technical details: %2").arg(message, detail);
+}
+
+QString warningText(const core::DesktopWarning &warning)
+{
+    using Kind = core::DesktopWarningKind;
+    switch (warning.kind) {
+    case Kind::AnimatedWebpFirstFrame:
+        return QObject::tr("Only the first frame of the animated WebP was converted.");
+    case Kind::MultipageTiffFirstPage:
+        return QObject::tr("Only the first page of the multipage TIFF was converted.");
+    case Kind::Oversized:
+        return QObject::tr("The smallest JPEG is %1 bytes, above the %2-byte target.")
+            .arg(warning.actual_bytes).arg(warning.target_bytes);
+    case Kind::ConversionFailed:
+        return withDetails(QObject::tr("Could not convert the image."), fromRust(warning.detail));
+    }
+    Q_UNREACHABLE();
+}
 } // namespace
 
 struct BatchWorker::Session {
@@ -61,12 +83,16 @@ void BatchWorker::perform(const Task &task)
             session_ = std::make_unique<Session>();
         task(*session_->batch, reply);
     } catch (const rust::Error &error) {
-        reply.error = QString::fromUtf8(error.what());
+        reply.error = withDetails(tr("The operation could not be completed."), QString::fromUtf8(error.what()));
     }
     if (session_) {
         for (const auto &row : session_->batch->rows()) {
-            reply.rows.push_back({row.id, fromRust(row.source), rowStatus(row.state),
-                                  fromRust(row.detail), row.warned});
+            auto detail = fromRust(row.detail);
+            if (row.state == core::DesktopState::ConversionFailed)
+                detail = withDetails(tr("Could not convert the image."), detail);
+            else if (row.state == core::DesktopState::SaveFailed)
+                detail = withDetails(tr("Could not save the JPEG."), detail);
+            reply.rows.push_back({row.id, fromRust(row.source), rowStatus(row.state), detail, row.warned});
         }
         reply.pendingSaves = session_->batch->has_pending_saves();
     }
@@ -80,7 +106,8 @@ void BatchWorker::add(const QStringList &paths)
             try {
                 batch.add(asBytes(nativePath(path)));
             } catch (const rust::Error &error) {
-                reply.warnings.append(tr("%1: %2").arg(path, QString::fromUtf8(error.what())));
+                reply.warnings.append(tr("%1: %2").arg(path,
+                    withDetails(tr("Could not add the file."), QString::fromUtf8(error.what()))));
             }
         }
     });
@@ -109,7 +136,7 @@ void BatchWorker::convert(quint64 target)
             batch.convert_row(row.id, target);
         }
         for (const auto &warning : batch.warnings())
-            reply.warnings.append(tr("%1: %2").arg(fromRust(warning.source), fromRust(warning.message)));
+            reply.warnings.append(tr("%1: %2").arg(fromRust(warning.source), warningText(warning)));
     });
 }
 
@@ -144,6 +171,6 @@ void BatchWorker::preview(quint64 id)
             std::memcpy(image.scanLine(y), pixels.rgb.data() + static_cast<std::size_t>(y) * rowBytes, rowBytes);
         emit previewReady(id, image, {});
     } catch (const rust::Error &error) {
-        emit previewReady(id, {}, QString::fromUtf8(error.what()));
+        emit previewReady(id, {}, withDetails(tr("Could not read the preview."), QString::fromUtf8(error.what())));
     }
 }

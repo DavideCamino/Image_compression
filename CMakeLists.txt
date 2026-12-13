@@ -76,7 +76,10 @@ add_custom_target(rust-bridge
 )
 
 set(CMAKE_AUTOMOC ON)
-add_library(image-compression-ui STATIC app/mainwindow.cpp app/batchworker.cpp app/updates.cpp)
+add_library(image-compression-ui STATIC
+    app/mainwindow.cpp app/batchworker.cpp app/updates.cpp app/localization.cpp)
+qt_add_resources(image-compression-ui "translations"
+    PREFIX "/i18n" BASE "app/i18n" FILES "app/i18n/it.json")
 add_dependencies(image-compression-ui rust-bridge)
 target_compile_features(image-compression-ui PUBLIC cxx_std_17)
 target_include_directories(image-compression-ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/app"

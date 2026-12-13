@@ -1,3 +1,4 @@
+#include "localization.h"
 #include "mainwindow.h"
 #include "updates.h"
 
@@ -88,6 +89,49 @@ private slots:
             automatic->trigger();
             QVERIFY(QSettings().value("updates/automatic").toBool());
         }
+    }
+
+    void languageMenuSavesOnlyEnglishOrItalian()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QCoreApplication::setOrganizationName(QStringLiteral("ImageCompressionUpdateTests"));
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, directory.path());
+        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, directory.path());
+        MainWindow window;
+        auto *menu = window.findChild<QMenu *>(QStringLiteral("languageMenu"));
+        QVERIFY(menu);
+        const auto actions = menu->actions();
+        QCOMPARE(actions.size(), 2);
+        QCOMPARE(actions[0]->text(), QStringLiteral("English"));
+        QCOMPARE(actions[1]->text(), QStringLiteral("Italiano"));
+        QVERIFY(actions[0]->isChecked());
+        QTimer::singleShot(0, &window, [&window] {
+            if (auto *popup = window.findChild<QMessageBox *>())
+                popup->accept();
+        });
+        actions[1]->trigger();
+        QCOMPARE(localization::preferredLanguage(), QStringLiteral("it"));
+        const auto translator = localization::load(localization::preferredLanguage());
+        QVERIFY(translator && QCoreApplication::installTranslator(translator.get()));
+        QSettings().setValue("updates/automatic", false);
+        MainWindow nextWindow;
+        nextWindow.startUpdateChecks();
+        const auto *italianMenu = nextWindow.findChild<QMenu *>(QStringLiteral("languageMenu"));
+        QVERIFY(italianMenu);
+        QCOMPARE(italianMenu->title(), QStringLiteral("&Lingua"));
+        QVERIFY(italianMenu->actions()[1]->isChecked());
+        const auto *updates = nextWindow.findChild<QAction *>(QStringLiteral("checkForUpdates"));
+        QVERIFY(updates);
+        QCOMPARE(updates->text(), QStringLiteral("Cerca &aggiornamenti…"));
+        QTimer::singleShot(0, &nextWindow, [&nextWindow] {
+            if (auto *popup = nextWindow.findChild<QMessageBox *>())
+                popup->accept();
+        });
+        italianMenu->actions()[0]->trigger();
+        QCOMPARE(localization::preferredLanguage(), QStringLiteral("en"));
+        QVERIFY(!localization::load(localization::preferredLanguage()));
     }
 
     void aboutShowsDeveloperVersionAndLicenseStatus()

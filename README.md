@@ -52,6 +52,10 @@ To launch that direct CMake build, use `build/image-compression` on Linux or `bu
 
 For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.webp`, and select an empty destination directory. The animated WebP produces a first-frame warning; both outputs can be saved.
 
+## Language
+
+Choose **Settings → Language → English** or **Italiano**, then restart the app. Dialogs provided by the operating system follow its language, and low-level diagnostic details can remain in English. Custom size entry still uses a decimal point (for example `1.5`).
+
 ## Updates
 
 On Windows and Linux, **Settings → Automatically check for updates** controls the background GitHub release check at startup. It is on by default and checks at most once per day after a successful check. **Settings → Check for Updates…** works even when automatic checks are off. Image conversion and saving do not need a connection.

@@ -23,9 +23,19 @@ mod ffi {
         warned: bool,
     }
 
+    enum DesktopWarningKind {
+        AnimatedWebpFirstFrame,
+        MultipageTiffFirstPage,
+        Oversized,
+        ConversionFailed,
+    }
+
     struct DesktopWarning {
         source: String,
-        message: String,
+        kind: DesktopWarningKind,
+        target_bytes: u64,
+        actual_bytes: u64,
+        detail: String,
     }
 
     struct DesktopPreview {
@@ -171,13 +181,34 @@ impl DesktopBatch {
         self.batch
             .conversion_warnings()
             .map(|warning| {
-                let (row, message) = match warning {
-                    ConversionWarning::Notice { row, notice } => (row, notice_message(*notice)),
-                    ConversionWarning::Failed { row, message } => (row, message.to_owned()),
+                use ffi::DesktopWarningKind as Kind;
+
+                let (row, kind, target_bytes, actual_bytes, detail) = match warning {
+                    ConversionWarning::Notice { row, notice } => {
+                        let (kind, target, actual) = match *notice {
+                            ConversionNotice::AnimatedWebpFirstFrame => {
+                                (Kind::AnimatedWebpFirstFrame, 0, 0)
+                            }
+                            ConversionNotice::MultipageTiffFirstPage => {
+                                (Kind::MultipageTiffFirstPage, 0, 0)
+                            }
+                            ConversionNotice::Oversized {
+                                target_bytes,
+                                actual_bytes,
+                            } => (Kind::Oversized, target_bytes, actual_bytes),
+                        };
+                        (row, kind, target, actual, String::new())
+                    }
+                    ConversionWarning::Failed { row, message } => {
+                        (row, Kind::ConversionFailed, 0, 0, message.to_owned())
+                    }
                 };
                 ffi::DesktopWarning {
                     source: row.source().to_string_lossy().into(),
-                    message,
+                    kind,
+                    target_bytes,
+                    actual_bytes,
+                    detail,
                 }
             })
             .collect()
@@ -196,23 +227,6 @@ impl DesktopBatch {
             }
         }
         self.batch.clear_saved()
-    }
-}
-
-fn notice_message(notice: ConversionNotice) -> String {
-    match notice {
-        ConversionNotice::AnimatedWebpFirstFrame => {
-            "Only the first frame of the animated WebP was converted.".into()
-        }
-        ConversionNotice::MultipageTiffFirstPage => {
-            "Only the first page of the multipage TIFF was converted.".into()
-        }
-        ConversionNotice::Oversized {
-            target_bytes,
-            actual_bytes,
-        } => format!(
-            "The smallest JPEG is {actual_bytes} bytes, above the {target_bytes}-byte target."
-        ),
     }
 }
 
@@ -275,7 +289,8 @@ mod tests {
         let warnings = batch.warnings();
         assert_eq!(warnings.len(), 1);
         assert_eq!(warnings[0].source, rows[0].source);
-        assert_eq!(warnings[0].message, rows[0].detail);
+        assert!(warnings[0].kind == ffi::DesktopWarningKind::ConversionFailed);
+        assert_eq!(warnings[0].detail, rows[0].detail);
         assert!(!batch.has_pending_saves());
         assert_eq!(batch.clear_saved(), 0);
     }
@@ -295,7 +310,10 @@ mod tests {
         let warnings = batch.warnings();
         assert_eq!(warnings.len(), 1);
         assert_eq!(warnings[0].source, source);
-        assert!(warnings[0].message.contains("1-byte target"));
+        assert!(warnings[0].kind == ffi::DesktopWarningKind::Oversized);
+        assert_eq!(warnings[0].target_bytes, 1);
+        assert!(warnings[0].actual_bytes > 1);
+        assert!(warnings[0].detail.is_empty());
 
         let error = batch.save(b"").unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
