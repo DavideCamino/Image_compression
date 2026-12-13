@@ -220,7 +220,8 @@ void MainWindow::buildUi()
 
     settingsMenu_ = menuBar()->addMenu(tr("&Settings"));
     settingsMenu_->setObjectName(QStringLiteral("settingsMenu"));
-    localization::addLanguageMenu(*settingsMenu_);
+    localization::addLanguageMenu(*settingsMenu_, [this] { return work_ == Work::Idle && !pendingSaves_; },
+        [this] { emit restartRequested(); });
     auto *about = menuBar()->addAction(tr("&About"));
     about->setObjectName(QStringLiteral("aboutAction"));
     connect(about, &QAction::triggered, this, [this] {

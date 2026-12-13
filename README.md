@@ -54,7 +54,7 @@ For a quick test, use `crates/core/tests/fixtures/alpha.png` and `two-frames.web
 
 ## Language
 
-Choose **Settings → Language → English** or **Italiano**, then restart the app. Dialogs provided by the operating system follow its language, and low-level diagnostic details can remain in English. Custom size entry still uses a decimal point (for example `1.5`).
+Choose **Settings → Language → English** or **Italiano**, then select **Restart Now** to apply the change or **Later** to keep working. Finish any active batch and save prepared JPEGs before restarting. Dialogs provided by the operating system follow its language, and low-level diagnostic details can remain in English. Custom size entry still uses a decimal point (for example `1.5`).
 
 ## Updates
 

@@ -1,6 +1,7 @@
 #include "localization.h"
 #include "mainwindow.h"
 
+#include <QAction>
 #include <QComboBox>
 #include <QDir>
 #include <QDragEnterEvent>
@@ -8,11 +9,15 @@
 #include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
+#include <QSettings>
 #include <QSplitter>
 #include <QTableWidget>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QUrl>
 #include <QtTest>
 
@@ -99,6 +104,7 @@ private slots:
     void clearingMixedBatchKeepsFailedRows();
     void cleanBatchSkipsWarnings();
     void italianWorkflowShowsTranslatedNotices();
+    void languageRestartKeepsPreparedJpegs();
     void localDropAndCustomTarget();
     void destinationFailureIsReportedSeparately();
     void removeMultipleSelectedRows();
@@ -279,6 +285,35 @@ void WorkflowTest::italianWorkflowShowsTranslatedNotices()
     QTRY_COMPARE(italianDialogs.calls, (QStringList{"add", "warnings", "destination"}));
     QCOMPARE(table->item(0, 1)->text(), QStringLiteral("Pronto (con avviso)"));
     QVERIFY(italianDialogs.warnings.join(u'\n').contains(QStringLiteral("primo fotogramma")));
+}
+
+void WorkflowTest::languageRestartKeepsPreparedJpegs()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, directory.path());
+    QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, directory.path());
+    addInputs({fixture("alpha.png")});
+    QTRY_VERIFY(convertButton->isEnabled());
+    convertButton->click();
+    // The destination chooser was canceled, leaving a staged JPEG.
+    QTRY_VERIFY(saveButton->isEnabled());
+    auto *menu = window->findChild<QMenu *>(QStringLiteral("languageMenu"));
+    QVERIFY(menu);
+    QSignalSpy restarted(window.get(), &MainWindow::restartRequested);
+    bool blocked = false;
+    QTimer::singleShot(0, window.get(), [&] {
+        if (auto *popup = window->findChild<QMessageBox *>()) {
+            const auto *now = popup->findChild<QPushButton *>(QStringLiteral("restartLanguageNow"));
+            blocked = now && !now->isEnabled();
+            popup->reject();
+        }
+    });
+    menu->actions()[1]->trigger();
+    QVERIFY(blocked);
+    QCOMPARE(restarted.count(), 0);
+    QVERIFY(saveButton->isEnabled());
 }
 
 void WorkflowTest::localDropAndCustomTarget()

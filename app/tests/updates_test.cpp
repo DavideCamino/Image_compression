@@ -6,6 +6,7 @@
 #include <QDateTime>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -107,12 +108,30 @@ private slots:
         QCOMPARE(actions[0]->text(), QStringLiteral("English"));
         QCOMPARE(actions[1]->text(), QStringLiteral("Italiano"));
         QVERIFY(actions[0]->isChecked());
+        QSignalSpy restarted(&window, &MainWindow::restartRequested);
         QTimer::singleShot(0, &window, [&window] {
-            if (auto *popup = window.findChild<QMessageBox *>())
-                popup->accept();
+            if (auto *popup = window.findChild<QMessageBox *>()) {
+                auto *later = popup->findChild<QPushButton *>(QStringLiteral("restartLanguageLater"));
+                if (later)
+                    later->click();
+                else
+                    popup->reject();
+            }
         });
         actions[1]->trigger();
         QCOMPARE(localization::preferredLanguage(), QStringLiteral("it"));
+        QCOMPARE(restarted.count(), 0);
+        QTimer::singleShot(0, &window, [&window] {
+            if (auto *popup = window.findChild<QMessageBox *>()) {
+                auto *now = popup->findChild<QPushButton *>(QStringLiteral("restartLanguageNow"));
+                if (now && now->isEnabled())
+                    now->click();
+                else
+                    popup->reject();
+            }
+        });
+        actions[1]->trigger();
+        QCOMPARE(restarted.count(), 1);
         const auto translator = localization::load(localization::preferredLanguage());
         QVERIFY(translator && QCoreApplication::installTranslator(translator.get()));
         QSettings().setValue("updates/automatic", false);

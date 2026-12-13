@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QResource>
 #include <QSettings>
 
@@ -86,7 +87,7 @@ std::unique_ptr<QTranslator> load(const QString &language)
     return std::make_unique<ItalianTranslator>(std::move(entries));
 }
 
-void addLanguageMenu(QMenu &settings)
+void addLanguageMenu(QMenu &settings, std::function<bool()> canRestart, std::function<void()> restart)
 {
     auto *menu = settings.addMenu(text("&Language"));
     menu->setObjectName(QStringLiteral("languageMenu"));
@@ -102,13 +103,28 @@ void addLanguageMenu(QMenu &settings)
         action->setChecked(action->data().toString() == selected);
     }
     auto *window = settings.parentWidget() ? settings.parentWidget()->window() : nullptr;
-    QObject::connect(group, &QActionGroup::triggered, menu, [window](QAction *action) {
-        const auto chosen = action->data().toString();
-        if (chosen == preferredLanguage())
-            return;
-        QSettings().setValue(languageKey, chosen);
-        QMessageBox::information(window, text("Language"),
-            text("Restart Image Compression to apply the selected language."));
-    });
+    QObject::connect(group, &QActionGroup::triggered, menu,
+        [window, activeLanguage = selected, canRestart = std::move(canRestart), restart = std::move(restart)](QAction *action) {
+            const auto chosen = action->data().toString();
+            QSettings().setValue(languageKey, chosen);
+            if (chosen == activeLanguage)
+                return;
+
+            const bool ready = canRestart();
+            QMessageBox dialog(QMessageBox::Information, text("Language"),
+                text("Restart Image Compression to apply the selected language."), QMessageBox::NoButton, window);
+            dialog.setInformativeText(ready
+                ? text("Restarting clears the current list. It does not delete any files.")
+                : text("Finish the current operation and save any prepared JPEGs before restarting."));
+            auto *now = dialog.addButton(text("Restart Now"), QMessageBox::AcceptRole);
+            now->setObjectName(QStringLiteral("restartLanguageNow"));
+            now->setEnabled(ready);
+            auto *later = dialog.addButton(text("Later"), QMessageBox::RejectRole);
+            later->setObjectName(QStringLiteral("restartLanguageLater"));
+            dialog.setDefaultButton(later);
+            dialog.exec();
+            if (dialog.clickedButton() == now && canRestart())
+                restart();
+        });
 }
 } // namespace localization

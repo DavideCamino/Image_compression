@@ -38,6 +38,9 @@ public:
     ~MainWindow() override;
     void startUpdateChecks();
 
+signals:
+    void restartRequested();
+
 protected:
     void closeEvent(QCloseEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
