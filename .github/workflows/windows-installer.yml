@@ -2,8 +2,7 @@ name: Build Windows Installer
 
 on:
   workflow_dispatch:
-  release:
-    types: [published]
+  workflow_call:
 
 permissions:
   contents: read
@@ -88,25 +87,3 @@ jobs:
             build/installer-output/ImageCompression-Setup-*-x64.exe
             build/installer-output/ImageCompression-Portable-*-x64.zip
           if-no-files-found: error
-
-  publish:
-    if: github.event_name == 'release'
-    needs: installer
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: ImageCompression-windows-x86_64
-      - name: Attach installer and portable ZIP to the published release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          shopt -s nullglob
-          installers=(ImageCompression-Setup-*-x64.exe)
-          portable=(ImageCompression-Portable-*-x64.zip)
-          [[ ${#installers[@]} -eq 1 && ${#portable[@]} -eq 1 ]] || { echo 'Expected exactly one installer and one portable ZIP.' >&2; exit 1; }
-          gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "${installers[0]}" "${portable[0]}"

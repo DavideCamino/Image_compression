@@ -2,8 +2,7 @@ name: Build Linux Flatpak
 
 on:
   workflow_dispatch:
-  release:
-    types: [published]
+  workflow_call:
 
 permissions:
   contents: read
@@ -63,20 +62,3 @@ jobs:
           name: ImageCompression-linux-x86_64
           path: ${{ runner.temp }}/image-compression-flatpak/ImageCompression-x86_64.flatpak
           if-no-files-found: error
-
-  publish:
-    if: github.event_name == 'release'
-    needs: flatpak
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: ImageCompression-linux-x86_64
-      - name: Attach Flatpak to the published release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" ImageCompression-x86_64.flatpak

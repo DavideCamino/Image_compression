@@ -1,0 +1,81 @@
+name: Publish Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: ${{ !github.event.deleted }}
+    name: Validate release tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Match the tag to the Cargo workspace version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Release tags must look like v1.0.0.' >&2
+            exit 1
+          fi
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+          if [[ "$RELEASE_TAG" != "v$version" ]]; then
+            echo "Release tag $RELEASE_TAG does not match Cargo workspace version $version." >&2
+            exit 1
+          fi
+
+  flatpak:
+    needs: validate
+    uses: ./.github/workflows/flatpak.yml
+
+  windows:
+    needs: validate
+    uses: ./.github/workflows/windows-installer.yml
+
+  publish:
+    needs: [flatpak, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ImageCompression-linux-x86_64
+          path: release-assets/linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ImageCompression-windows-x86_64
+          path: release-assets/windows
+      - name: Publish the release with all three binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version=${RELEASE_TAG#v}
+          assets=(
+            release-assets/linux/ImageCompression-x86_64.flatpak
+            "release-assets/windows/ImageCompression-Setup-$version-x64.exe"
+            "release-assets/windows/ImageCompression-Portable-$version-x64.zip"
+          )
+          for asset in "${assets[@]}"; do
+            if [[ ! -s "$asset" ]]; then
+              echo "Missing or empty release asset: $asset" >&2
+              exit 1
+            fi
+          done
+          # With assets, gh uploads to a draft before publishing the release.
+          gh release create --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "Image Compression $version" -- "$RELEASE_TAG" "${assets[@]}"

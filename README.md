@@ -70,9 +70,17 @@ On Linux, the notification links to the release downloads; it does not install a
 | Workflow | Trigger | Result |
 |---|---|---|
 | [Test](.github/workflows/test.yml) | Push, manual, published release | Runs Rust and Qt checks on Linux x86-64 and Windows x64. Does not produce a release binary. |
-| [Build Linux Flatpak](.github/workflows/flatpak.yml) | Manual, published release | Builds and smoke-tests `ImageCompression-x86_64.flatpak`. |
-| [Build Windows Installer](.github/workflows/windows-installer.yml) | Manual, published release | Builds the Inno Setup installer and smoke-tests `ImageCompression-Portable-<version>-x64.zip`, which bundles the app, DLLs and plugins. |
+| [Build Linux Flatpak](.github/workflows/flatpak.yml) | Manual, called by Publish Release | Builds and smoke-tests `ImageCompression-x86_64.flatpak`. |
+| [Build Windows Installer](.github/workflows/windows-installer.yml) | Manual, called by Publish Release | Builds the Inno Setup installer and smoke-tests `ImageCompression-Portable-<version>-x64.zip`, which bundles the app, DLLs and plugins. |
+| [Publish Release](.github/workflows/release.yml) | Version tag push | Builds both packages and publishes the GitHub Release with all three binaries. |
 
 To trigger a workflow manually, open **Actions**, select the workflow, and click **Run workflow**. The workflow must exist on the default branch. Manual runs never modify a release. Published-release runs build the tagged commit.
 
-Successful manual and release-triggered packaging builds retain downloadable Actions artifacts. Release-triggered builds also attach the binaries to the release’s **Assets** automatically. Complete the redistribution checks before publishing a release. The Flatpak is not published to Flathub.
+Successful packaging builds retain downloadable Actions artifacts. To publish a release, complete the redistribution checks, commit and push the workspace version bump (including `Cargo.lock`), then push a matching tag. For example, for workspace version `1.0.0`:
+
+```sh
+git tag -a v1.0.0 -m "Release 1.0.0"
+git push origin v1.0.0
+```
+
+Do not create a second release manually: the workflow publishes one after both packaging builds succeed and all three binaries are present. The Flatpak is not published to Flathub.
